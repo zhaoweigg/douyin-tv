@@ -11,16 +11,16 @@ struct BridgeSettingsView: View {
         NavigationStack {
             Form {
                 Section {
-                    Text("Run the guest bridge on a computer on the same network. Use the address and pairing code shown in its terminal.")
+                    Text("Open Douyin TV Companion on a Mac on the same network. Click its icon in the Mac's menu bar and enter the address and pairing code shown there.")
                     TextField("http://MacBook.local:8787", text: $address)
                         .textInputAutocapitalization(.never).autocorrectionDisabled()
                     TextField("Pairing code", text: $code)
                         .textInputAutocapitalization(.characters).autocorrectionDisabled()
                     Button("Connect", action: connect).disabled(address.trimmingCharacters(in: .whitespaces).isEmpty || code.isEmpty)
-                } header: { Text("Guest bridge") }
+                } header: { Text("Douyin TV Companion") }
                 Section {
                     Toggle("Play the next video automatically", isOn: $autoplayNext)
-                    Text("The pairing code connects to your local bridge. You do not need a Douyin account.")
+                    Text("The pairing code connects this Apple TV to your Mac. You do not need a Douyin account.")
                 }
                 Button("Done") { dismiss() }
             }.navigationTitle("Connection settings")

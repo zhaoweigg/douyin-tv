@@ -2,70 +2,96 @@
 
 A native Apple TV prototype for **Douyin's anonymous recommended feed**, with
 no Douyin account or login. SwiftUI handles the TV interface and AVPlayer
-handles playback. A companion Python bridge runs on a computer on your network.
+handles playback. A companion app on a Mac on your network opens Douyin's
+public guest page and gives the TV the list of videos; the TV then streams
+each video from Douyin's video servers itself.
 
 This is an independent prototype, not an official Douyin app.
 
 ## Current status
 
-- Native tvOS app with previous/next, play/pause, full screen, automatic next
-  video, background pause, connection settings, and playback error recovery.
-- Isolated guest bridge reads recommendations loaded by Douyin's public website
-  and relays video bytes, including AVPlayer's range requests.
-- Pairing protects the local bridge. The pairing code is **not a Douyin login**.
+- Native tvOS app with previous/next, play/pause, full screen, a progress bar,
+  skipping back and forward in full screen (left and right on the remote),
+  automatic next video, background pause, connection settings, and playback
+  error recovery.
+- **Douyin TV Companion**, a native macOS app that runs in the background: an
+  icon in the menu bar, no Dock icon, and no window in normal use. It loads
+  Douyin's guest page, reads the recommendations that page loads, and hands
+  the TV each video's address. No terminal, Python, or separate browser
+  install is needed.
+- The TV plays each video straight from Douyin's video server. If that address
+  cannot play, it continues from the same position through a relay in the
+  companion.
+- **A creator's page.** From any recommended video, **More from this creator**
+  opens a grid of that creator's recent videos, as Douyin's public share page
+  shows them to a guest. Choosing one plays it, and previous and next then move
+  through that creator's videos until you choose **Back to For you**.
+- **Follow and Following.** **Follow** under a video or on a creator's page
+  adds the creator to **Following**, a list that opens their page again later.
+  The list is kept on the Apple TV only. It is not a Douyin follow: the app
+  uses no account, so Douyin is never told.
+- Pairing protects the connection between the TV and the Mac. The pairing code
+  is **not a Douyin login**.
 - An explicitly labeled Apple HLS sample lets you check playback separately.
 
-Anonymous recommendation playback was observed on Douyin's website during
-initial research. **The bridge-to-Apple-TV integration is experimental and has
-not yet been verified with a live Douyin feed end to end.** Guest access can
-vary by network, region, and changes to Douyin's website.
+Checked on 2026-11-30 on one Mac and network: the companion loaded the guest
+feed, and the TV app in the tvOS 27.2 simulator played guest recommendations
+directly from Douyin's video server, and fell back to the relay when given a
+direct address that could not play. With its window closed, the companion
+needed about 80 seconds after launch before the first videos, then supplied
+more in roughly 6 to 16 seconds per batch (once 67 seconds). A creator's list arrived in about 2 seconds and one of their videos opened in
+about 1; about half of the creators tried showed a guest no list at all. On a physical
+Apple TV only feed playback has been seen working; **Start at Login** has not
+been exercised. Guest access can vary by network, region, and changes to Douyin's
+website.
 
-## Run the bridge
+## Run the companion on your Mac
 
-Python 3.9+ and a computer that can access douyin.com are required.
+1. Open `DouyinTV.xcodeproj` in Xcode.
+2. Select the **DouyinTVCompanion** scheme and **My Mac**, then Run.
+3. The first launch opens a window once, showing the address and the pairing
+   code to enter on the Apple TV. After that the app stays in the menu bar;
+   click its icon to see the address, the code, and its status.
 
-```sh
-cd ~/workspace/douyin-tv
-python3 -m venv .venv
-source .venv/bin/activate
-python -m pip install -r bridge/requirements.txt
-python -m playwright install chromium
-python -m bridge.server --host 0.0.0.0
-```
+To keep it running as a background service, copy the built app to the
+Applications folder, open it from there, and choose **Start at Login** in its
+menu. Xcode's **Product > Show Build Folder in Finder** shows where the built
+app is. The Mac has to be awake when the TV asks for more videos, which it
+does every few videos.
 
-Keep the terminal running. Enter its `.local` address and eight-character pairing
-code in the TV app's **Settings**. The Apple TV and computer must be on the same
-network. Allow incoming local connections if macOS asks.
+The app is signed to run on your own Mac and needs no developer team. Allow
+incoming connections if macOS asks; the Apple TV cannot reach the Mac otherwise.
 
-Use `--public-url http://YourMac.local:8787` if the displayed hostname is not your
-computer's Bonjour name. The app accepts HTTP for `.local` names and `localhost`;
-use HTTPS for a remote bridge. A numeric HTTP address is deliberately not
-accepted so the app does not need a global App Transport Security exception.
-
-The default without `--host 0.0.0.0` listens only on the computer itself.
-This is a local development bridge; do not expose it directly to the internet.
-
-### If guest videos do not load
-
-```sh
-python -m bridge.server --host 0.0.0.0 --headed
-```
-
-This opens the bridge's separate, temporary browser so you can inspect what
-Douyin is serving. It never reads your normal browser profile, imports cookies,
-or signs in. Ordinary anonymous session cookies remain in memory and disappear
-when the process exits. If Douyin requires login, verification, or denies guest
-access, the prototype reports the failure. It does not bypass access controls.
+- The address and pairing code stay the same between launches, so the TV stays
+  connected. Choose **Show Douyin Page**, then **New pairing code** in the
+  window's menu, to replace the code.
+- The app listens on port 8787. If another app already uses it, the next free
+  port is chosen and kept; the menu always shows the address in use.
+- If Douyin asks for a verification check, the app opens its window with the
+  Douyin page and the menu-bar icon changes to a warning. Complete the check
+  yourself; the app never attempts it. The window closes again once Douyin
+  lets the visit through.
+- Give the app a minute or two after it starts. With no window on screen, macOS
+  runs the page slowly and the first videos take about 80 seconds.
+- The app keeps Douyin's guest site data in its own storage, separate from
+  Safari and every other browser. **Reset guest session** clears it. Signing in
+  to Douyin is not needed and not supported.
 
 ## Run the TV app
 
-1. Open `DouyinTV.xcodeproj` in Xcode.
-2. Select the **DouyinTV** scheme and an Apple TV simulator, then Run.
-3. For a physical Apple TV, choose your signing team and paired device.
-4. Choose **Connect bridge** and enter the bridge address and pairing code.
+1. Select the **DouyinTV** scheme and an Apple TV simulator, then Run.
+2. For a physical Apple TV, choose your signing team and paired device.
+3. Choose **Connect to Mac** and enter the address and pairing code from the
+   companion's menu-bar menu.
 
-The app targets tvOS 18 or later. The repository includes the generated Xcode
-project. To regenerate it after changing targets or build settings, install
+The Apple TV and the Mac must be on the same network. The TV app accepts HTTP
+for `.local` names and `localhost` and requires HTTPS otherwise. A numeric HTTP
+address is deliberately not accepted so the app does not need a global App
+Transport Security exception.
+
+The TV app targets tvOS 18 or later; the companion targets macOS 14 or later.
+The repository includes the generated Xcode project. To regenerate it after
+changing targets or build settings, install
 [XcodeGen](https://github.com/yonaskolb/XcodeGen) and run `xcodegen generate`.
 
 Remote controls:
@@ -79,19 +105,33 @@ Remote controls:
 
 ```sh
 swift test --scratch-path /tmp/douyin-tv-swift-tests
-python3 -B -m unittest discover -s bridge/tests -v
+xcodebuild -project DouyinTV.xcodeproj -scheme DouyinTVCompanion \
+  -destination 'platform=macOS' -derivedDataPath /tmp/douyin-tv-build build
 xcodebuild -project DouyinTV.xcodeproj -scheme DouyinTV \
   -sdk appletvsimulator -destination 'generic/platform=tvOS Simulator' \
   -derivedDataPath /tmp/douyin-tv-build CODE_SIGNING_ALLOWED=NO build
+python3 -B -m unittest discover -s bridge/tests -v
 ```
 
-Swift tests validate bridge configuration and the feed contract. Python tests
-cover recommendation parsing, deduplication, pairing, failure responses, and an
-actual HTTP video relay with byte ranges. They use local fixtures, not Douyin.
+Swift tests cover the TV's connection settings and feed contract, and the
+companion's recommendation parsing, cookie selection, pairing, failure
+responses, the direct address in the feed, and an actual HTTP video relay
+with byte ranges. They use local
+fixtures, not Douyin.
 
-Initial verification: the tvOS simulator SDK build passes, as do six Swift tests
-and ten Python tests. This computer does not currently have a tvOS simulator
-runtime installed, so the TV interface has not yet been launched or visually
-verified here.
+## The earlier Python bridge
+
+`bridge/` holds the first bridge: a terminal program that drives a headless
+Chromium through Playwright. It speaks the same protocol as the companion, so
+the TV app works with either. On 2026-11-30 Douyin answered its headless
+browser with a verification page, and the bridge returned no videos; the
+companion app is the supported path. Setup, if you want to compare:
+
+```sh
+python3 -m venv .venv && source .venv/bin/activate
+python -m pip install -r bridge/requirements.txt
+python -m playwright install chromium
+python -m bridge.server --host 0.0.0.0 --headed
+```
 
 See [architecture](docs/architecture.md) for the integration boundary and limits.

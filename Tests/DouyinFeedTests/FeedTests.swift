@@ -40,6 +40,25 @@ import Testing
     }
 }
 
+@Test func keepsAnEncryptedDirectAddressAndIgnoresAnyOther() throws {
+    let base = URL(string: "http://Mac.local:8787")!
+    func decoded(direct: String?) throws -> FeedVideo {
+        var entry = ["id": "123", "title": "", "author": "", "playbackURL": "http://Mac.local:8787/api/media/123"]
+        entry["directURL"] = direct
+        let data = try JSONSerialization.data(withJSONObject: ["videos": [entry]])
+        return try #require(try FeedPage.decode(data, bridgeURL: base).videos.first)
+    }
+    #expect(try decoded(direct: "https://video.example/clip.mp4?sig=1").directURL?.host == "video.example")
+    #expect(try decoded(direct: nil).directURL == nil)
+    for unsafe in ["http://video.example/clip.mp4", "file:///private/clip.mp4", "https://user:secret@video.example/clip.mp4",
+                   "https:///clip.mp4"] {
+        let video = try decoded(direct: unsafe)
+        #expect(video.directURL == nil)
+        // The relay through the Mac is still there to fall back on.
+        #expect(video.playbackURL.host == "Mac.local")
+    }
+}
+
 @Test func emptyFeedDecodesWithoutInventingVideos() throws {
     let data = Data(#"{"videos":[]}"#.utf8)
     #expect(try FeedPage.decode(data, bridgeURL: URL(string: "http://Mac.local")!).videos.isEmpty)
@@ -50,4 +69,80 @@ import Testing
                           playbackURL: URL(string: "http://MAC.local:8787/api/media/123")!)
     let data = try JSONEncoder().encode(FeedPage(videos: [video]))
     #expect(try FeedPage.decode(data, bridgeURL: URL(string: "http://mac.local:8787")!).videos.count == 1)
+}
+
+@Test func keepsOnlyAPlainCreatorIdentifier() throws {
+    let base = URL(string: "http://Mac.local:8787")!
+    func decoded(authorID: String?) throws -> FeedVideo {
+        var entry = ["id": "123", "title": "", "author": "", "playbackURL": "http://Mac.local:8787/api/media/123"]
+        entry["authorID"] = authorID
+        let data = try JSONSerialization.data(withJSONObject: ["videos": [entry]])
+        return try #require(try FeedPage.decode(data, bridgeURL: base).videos.first)
+    }
+    #expect(try decoded(authorID: "MS4wLjABAAAA_example-creator_0123456789").authorID == "MS4wLjABAAAA_example-creator_0123456789")
+    for unusable in [nil, "", "short", "has/a/slash/in/it/0123456789", "has a space in it 0123456789", "query?x=1&y=2_0123456789"] {
+        #expect(try decoded(authorID: unusable).authorID == nil)
+    }
+}
+
+@Test func creatorPageKeepsNumericVideosAndEncryptedCovers() throws {
+    let data = Data("""
+    {"videos": [
+      {"id": "7000000000000000001", "title": "First", "coverURL": "https://img.example/a.png", "duration": 179},
+      {"id": "7000000000000000002", "title": "Second", "coverURL": "http://img.example/b.png", "duration": 0},
+      {"id": "7000000000000000003", "title": "Third"}
+    ]}
+    """.utf8)
+    #expect(try CreatorPage.decode(data).videos == [
+        CreatorVideo(id: "7000000000000000001", title: "First", coverURL: URL(string: "https://img.example/a.png"), duration: 179),
+        CreatorVideo(id: "7000000000000000002", title: "Second"),
+        CreatorVideo(id: "7000000000000000003", title: "Third"),
+    ])
+    for bad in [#"{"videos":[{"id":"../feed","title":""}]}"#,
+                #"{"videos":[{"id":"7000000000000000001","title":""},{"id":"7000000000000000001","title":""}]}"#,
+                #"{"nothing":true}"#] {
+        #expect(throws: FeedError.invalidFeed) { try CreatorPage.decode(Data(bad.utf8)) }
+    }
+}
+
+private let creatorA = "MS4wLjABAAAA_example-creator_0123456789"
+private let creatorB = "MS4wLjABAAAA_another-creator_9876543210"
+
+@Test func followingAddsRemovesAndSurvivesStorage() {
+    var list = FollowList()
+    #expect(list.toggle(id: creatorA, name: "  First  ") == true)
+    #expect(list.toggle(id: creatorB, name: "") == true)
+    #expect(list.creators == [FollowedCreator(id: creatorB, name: "Douyin creator"), FollowedCreator(id: creatorA, name: "First")])
+    #expect(list.contains(creatorA))
+
+    let restored = FollowList(stored: list.stored)
+    #expect(restored == list)
+
+    #expect(list.toggle(id: creatorA, name: "First") == false)
+    #expect(list.creators.map(\.id) == [creatorB])
+    #expect(!list.contains(creatorA))
+}
+
+@Test func followingIgnoresUnusableIdentifiersAndUnreadableStorage() {
+    var list = FollowList()
+    #expect(list.toggle(id: "../feed", name: "Nobody") == false)
+    #expect(list.creators.isEmpty)
+    #expect(FollowList(stored: "").creators.isEmpty)
+    #expect(FollowList(stored: "not json").creators.isEmpty)
+    // Stored entries are checked again when read back.
+    let tampered = #"[{"id":"bad id","name":"x"},{"id":"\#(creatorA)","name":"Kept"},{"id":"\#(creatorA)","name":"Duplicate"}]"#
+    #expect(FollowList(stored: tampered).creators == [FollowedCreator(id: creatorA, name: "Kept")])
+}
+
+@Test func followingAgainMovesACreatorToTheFrontAndTheListIsBounded() {
+    var list = FollowList()
+    list.follow(id: creatorA, name: "First")
+    list.follow(id: creatorB, name: "Second")
+    list.follow(id: creatorA, name: "First, renamed")
+    #expect(list.creators == [FollowedCreator(id: creatorA, name: "First, renamed"), FollowedCreator(id: creatorB, name: "Second")])
+    for number in 0..<(FollowList.limit + 20) {
+        list.follow(id: "MS4wLjABAAAA_generated_creator_" + String(format: "%06d", number), name: "Creator \(number)")
+    }
+    #expect(list.creators.count == FollowList.limit)
+    #expect(list.creators.first?.name == "Creator \(FollowList.limit + 19)")
 }
