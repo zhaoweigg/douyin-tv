@@ -1,0 +1,351 @@
+// !$*UTF8*$!
+{
+	archiveVersion = 1;
+	classes = {
+	};
+	objectVersion = 77;
+	objects = {
+
+/* Begin PBXBuildFile section */
+		42AB454B874FF622A68B057D /* PlayerSurface.swift in Sources */ = {isa = PBXBuildFile; fileRef = 56EEA65EF0B059C9E75A1B41 /* PlayerSurface.swift */; };
+		5FDB8A575B88F5318ECB10DB /* DouyinTVApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = E13019340BE5043135A267A3 /* DouyinTVApp.swift */; };
+		70080D406DFE64383D841092 /* FeedModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = D7A56FF77FCC486C17024E67 /* FeedModel.swift */; };
+		804FE67FB471A8E86A41DBA7 /* BridgeSettingsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8D52F0D3E77FADC1FC2216B5 /* BridgeSettingsView.swift */; };
+		9B35738CC36EE69E62E1DDBC /* FeedView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6E4B19AEF5A95C21E4B0D94A /* FeedView.swift */; };
+		D9AE160E8DEF234D853E3D47 /* DouyinFeed in Frameworks */ = {isa = PBXBuildFile; productRef = FE87985D8F8C9E3C8A233F11 /* DouyinFeed */; };
+/* End PBXBuildFile section */
+
+/* Begin PBXFileReference section */
+		56EEA65EF0B059C9E75A1B41 /* PlayerSurface.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PlayerSurface.swift; sourceTree = "<group>"; };
+		6E4B19AEF5A95C21E4B0D94A /* FeedView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FeedView.swift; sourceTree = "<group>"; };
+		6E50EF082936468B3D7892F8 /* DouyinTV.app */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = wrapper.application; path = DouyinTV.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		8D52F0D3E77FADC1FC2216B5 /* BridgeSettingsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BridgeSettingsView.swift; sourceTree = "<group>"; };
+		D7A56FF77FCC486C17024E67 /* FeedModel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FeedModel.swift; sourceTree = "<group>"; };
+		E13019340BE5043135A267A3 /* DouyinTVApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DouyinTVApp.swift; sourceTree = "<group>"; };
+		F1E230A95A9D98BEBFF92C33 /* douyin-tv */ = {isa = PBXFileReference; lastKnownFileType = folder; name = "douyin-tv"; path = .; sourceTree = SOURCE_ROOT; };
+/* End PBXFileReference section */
+
+/* Begin PBXFrameworksBuildPhase section */
+		8EBC8D200EF50DD4387A46FE /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				D9AE160E8DEF234D853E3D47 /* DouyinFeed in Frameworks */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXFrameworksBuildPhase section */
+
+/* Begin PBXGroup section */
+		04C3B8F7FC8C548DD368A60C /* Packages */ = {
+			isa = PBXGroup;
+			children = (
+				F1E230A95A9D98BEBFF92C33 /* douyin-tv */,
+			);
+			name = Packages;
+			sourceTree = "<group>";
+		};
+		16CDF6D56CD831A1BFC128BB /* DouyinTV */ = {
+			isa = PBXGroup;
+			children = (
+				8D52F0D3E77FADC1FC2216B5 /* BridgeSettingsView.swift */,
+				E13019340BE5043135A267A3 /* DouyinTVApp.swift */,
+				D7A56FF77FCC486C17024E67 /* FeedModel.swift */,
+				6E4B19AEF5A95C21E4B0D94A /* FeedView.swift */,
+				56EEA65EF0B059C9E75A1B41 /* PlayerSurface.swift */,
+			);
+			path = DouyinTV;
+			sourceTree = "<group>";
+		};
+		31F21B14F8123296679EE445 = {
+			isa = PBXGroup;
+			children = (
+				16CDF6D56CD831A1BFC128BB /* DouyinTV */,
+				04C3B8F7FC8C548DD368A60C /* Packages */,
+				F5277EC0884542EC72C30247 /* Products */,
+			);
+			sourceTree = "<group>";
+		};
+		F5277EC0884542EC72C30247 /* Products */ = {
+			isa = PBXGroup;
+			children = (
+				6E50EF082936468B3D7892F8 /* DouyinTV.app */,
+			);
+			name = Products;
+			sourceTree = "<group>";
+		};
+/* End PBXGroup section */
+
+/* Begin PBXNativeTarget section */
+		B05032F0CB7B34BC9360E2E5 /* DouyinTV */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = B86CE5E8EDBC0393D2A75A51 /* Build configuration list for PBXNativeTarget "DouyinTV" */;
+			buildPhases = (
+				F645231FE64B189661431FE1 /* Sources */,
+				8EBC8D200EF50DD4387A46FE /* Frameworks */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+			);
+			name = DouyinTV;
+			packageProductDependencies = (
+				FE87985D8F8C9E3C8A233F11 /* DouyinFeed */,
+			);
+			productName = DouyinTV;
+			productReference = 6E50EF082936468B3D7892F8 /* DouyinTV.app */;
+			productType = "com.apple.product-type.application";
+		};
+/* End PBXNativeTarget section */
+
+/* Begin PBXProject section */
+		300954B75B845529A34E0C49 /* Project object */ = {
+			isa = PBXProject;
+			attributes = {
+				BuildIndependentTargetsInParallel = YES;
+				LastUpgradeCheck = 1600;
+				TargetAttributes = {
+					B05032F0CB7B34BC9360E2E5 = {
+						DevelopmentTeam = "";
+						ProvisioningStyle = Automatic;
+					};
+				};
+			};
+			buildConfigurationList = B0FA926981956D7128378489 /* Build configuration list for PBXProject "DouyinTV" */;
+			developmentRegion = en;
+			hasScannedForEncodings = 0;
+			knownRegions = (
+				Base,
+				en,
+			);
+			mainGroup = 31F21B14F8123296679EE445;
+			minimizedProjectReferenceProxies = 1;
+			packageReferences = (
+				6B4C02644EAAC1999246C219 /* XCLocalSwiftPackageReference "." */,
+			);
+			preferredProjectObjectVersion = 77;
+			productRefGroup = F5277EC0884542EC72C30247 /* Products */;
+			projectDirPath = "";
+			projectRoot = "";
+			targets = (
+				B05032F0CB7B34BC9360E2E5 /* DouyinTV */,
+			);
+		};
+/* End PBXProject section */
+
+/* Begin PBXSourcesBuildPhase section */
+		F645231FE64B189661431FE1 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				804FE67FB471A8E86A41DBA7 /* BridgeSettingsView.swift in Sources */,
+				5FDB8A575B88F5318ECB10DB /* DouyinTVApp.swift in Sources */,
+				70080D406DFE64383D841092 /* FeedModel.swift in Sources */,
+				9B35738CC36EE69E62E1DDBC /* FeedView.swift in Sources */,
+				42AB454B874FF622A68B057D /* PlayerSurface.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXSourcesBuildPhase section */
+
+/* Begin XCBuildConfiguration section */
+		ADC7ED7AECB3BC82147585B5 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = "App Icon & Top Shelf Image";
+				ASSETCATALOG_COMPILER_LAUNCHIMAGE_NAME = LaunchImage;
+				CURRENT_PROJECT_VERSION = 1;
+				GENERATE_INFOPLIST_FILE = NO;
+				INFOPLIST_FILE = DouyinTV/Info.plist;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+				);
+				MARKETING_VERSION = 0.1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = dev.douyintv.app;
+				SDKROOT = appletvos;
+				TARGETED_DEVICE_FAMILY = 3;
+			};
+			name = Debug;
+		};
+		B0F1CF3972418D0F5DF41BBF /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				CLANG_ANALYZER_NONNULL = YES;
+				CLANG_ANALYZER_NUMBER_OBJECT_CONVERSION = YES_AGGRESSIVE;
+				CLANG_CXX_LANGUAGE_STANDARD = "gnu++14";
+				CLANG_CXX_LIBRARY = "libc++";
+				CLANG_ENABLE_MODULES = YES;
+				CLANG_ENABLE_OBJC_ARC = YES;
+				CLANG_ENABLE_OBJC_WEAK = YES;
+				CLANG_WARN_BLOCK_CAPTURE_AUTORELEASING = YES;
+				CLANG_WARN_BOOL_CONVERSION = YES;
+				CLANG_WARN_COMMA = YES;
+				CLANG_WARN_CONSTANT_CONVERSION = YES;
+				CLANG_WARN_DEPRECATED_OBJC_IMPLEMENTATIONS = YES;
+				CLANG_WARN_DIRECT_OBJC_ISA_USAGE = YES_ERROR;
+				CLANG_WARN_DOCUMENTATION_COMMENTS = YES;
+				CLANG_WARN_EMPTY_BODY = YES;
+				CLANG_WARN_ENUM_CONVERSION = YES;
+				CLANG_WARN_INFINITE_RECURSION = YES;
+				CLANG_WARN_INT_CONVERSION = YES;
+				CLANG_WARN_NON_LITERAL_NULL_CONVERSION = YES;
+				CLANG_WARN_OBJC_IMPLICIT_RETAIN_SELF = YES;
+				CLANG_WARN_OBJC_LITERAL_CONVERSION = YES;
+				CLANG_WARN_OBJC_ROOT_CLASS = YES_ERROR;
+				CLANG_WARN_QUOTED_INCLUDE_IN_FRAMEWORK_HEADER = YES;
+				CLANG_WARN_RANGE_LOOP_ANALYSIS = YES;
+				CLANG_WARN_STRICT_PROTOTYPES = YES;
+				CLANG_WARN_SUSPICIOUS_MOVE = YES;
+				CLANG_WARN_UNGUARDED_AVAILABILITY = YES_AGGRESSIVE;
+				CLANG_WARN_UNREACHABLE_CODE = YES;
+				CLANG_WARN__DUPLICATE_METHOD_MATCH = YES;
+				CODE_SIGN_STYLE = Automatic;
+				COPY_PHASE_STRIP = NO;
+				DEBUG_INFORMATION_FORMAT = dwarf;
+				DEVELOPMENT_TEAM = "";
+				ENABLE_STRICT_OBJC_MSGSEND = YES;
+				ENABLE_TESTABILITY = YES;
+				GCC_C_LANGUAGE_STANDARD = gnu11;
+				GCC_DYNAMIC_NO_PIC = NO;
+				GCC_NO_COMMON_BLOCKS = YES;
+				GCC_OPTIMIZATION_LEVEL = 0;
+				GCC_PREPROCESSOR_DEFINITIONS = (
+					"$(inherited)",
+					"DEBUG=1",
+				);
+				GCC_WARN_64_TO_32_BIT_CONVERSION = YES;
+				GCC_WARN_ABOUT_RETURN_TYPE = YES_ERROR;
+				GCC_WARN_UNDECLARED_SELECTOR = YES;
+				GCC_WARN_UNINITIALIZED_AUTOS = YES_AGGRESSIVE;
+				GCC_WARN_UNUSED_FUNCTION = YES;
+				GCC_WARN_UNUSED_VARIABLE = YES;
+				MTL_ENABLE_DEBUG_INFO = INCLUDE_SOURCE;
+				MTL_FAST_MATH = YES;
+				ONLY_ACTIVE_ARCH = YES;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SDKROOT = appletvos;
+				SWIFT_ACTIVE_COMPILATION_CONDITIONS = DEBUG;
+				SWIFT_OPTIMIZATION_LEVEL = "-Onone";
+				SWIFT_VERSION = 6.0;
+				TVOS_DEPLOYMENT_TARGET = 18.0;
+			};
+			name = Debug;
+		};
+		B5733D602D81D8EE6BBE98F0 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				CLANG_ANALYZER_NONNULL = YES;
+				CLANG_ANALYZER_NUMBER_OBJECT_CONVERSION = YES_AGGRESSIVE;
+				CLANG_CXX_LANGUAGE_STANDARD = "gnu++14";
+				CLANG_CXX_LIBRARY = "libc++";
+				CLANG_ENABLE_MODULES = YES;
+				CLANG_ENABLE_OBJC_ARC = YES;
+				CLANG_ENABLE_OBJC_WEAK = YES;
+				CLANG_WARN_BLOCK_CAPTURE_AUTORELEASING = YES;
+				CLANG_WARN_BOOL_CONVERSION = YES;
+				CLANG_WARN_COMMA = YES;
+				CLANG_WARN_CONSTANT_CONVERSION = YES;
+				CLANG_WARN_DEPRECATED_OBJC_IMPLEMENTATIONS = YES;
+				CLANG_WARN_DIRECT_OBJC_ISA_USAGE = YES_ERROR;
+				CLANG_WARN_DOCUMENTATION_COMMENTS = YES;
+				CLANG_WARN_EMPTY_BODY = YES;
+				CLANG_WARN_ENUM_CONVERSION = YES;
+				CLANG_WARN_INFINITE_RECURSION = YES;
+				CLANG_WARN_INT_CONVERSION = YES;
+				CLANG_WARN_NON_LITERAL_NULL_CONVERSION = YES;
+				CLANG_WARN_OBJC_IMPLICIT_RETAIN_SELF = YES;
+				CLANG_WARN_OBJC_LITERAL_CONVERSION = YES;
+				CLANG_WARN_OBJC_ROOT_CLASS = YES_ERROR;
+				CLANG_WARN_QUOTED_INCLUDE_IN_FRAMEWORK_HEADER = YES;
+				CLANG_WARN_RANGE_LOOP_ANALYSIS = YES;
+				CLANG_WARN_STRICT_PROTOTYPES = YES;
+				CLANG_WARN_SUSPICIOUS_MOVE = YES;
+				CLANG_WARN_UNGUARDED_AVAILABILITY = YES_AGGRESSIVE;
+				CLANG_WARN_UNREACHABLE_CODE = YES;
+				CLANG_WARN__DUPLICATE_METHOD_MATCH = YES;
+				CODE_SIGN_STYLE = Automatic;
+				COPY_PHASE_STRIP = NO;
+				DEBUG_INFORMATION_FORMAT = "dwarf-with-dsym";
+				DEVELOPMENT_TEAM = "";
+				ENABLE_NS_ASSERTIONS = NO;
+				ENABLE_STRICT_OBJC_MSGSEND = YES;
+				GCC_C_LANGUAGE_STANDARD = gnu11;
+				GCC_NO_COMMON_BLOCKS = YES;
+				GCC_WARN_64_TO_32_BIT_CONVERSION = YES;
+				GCC_WARN_ABOUT_RETURN_TYPE = YES_ERROR;
+				GCC_WARN_UNDECLARED_SELECTOR = YES;
+				GCC_WARN_UNINITIALIZED_AUTOS = YES_AGGRESSIVE;
+				GCC_WARN_UNUSED_FUNCTION = YES;
+				GCC_WARN_UNUSED_VARIABLE = YES;
+				MTL_ENABLE_DEBUG_INFO = NO;
+				MTL_FAST_MATH = YES;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SDKROOT = appletvos;
+				SWIFT_COMPILATION_MODE = wholemodule;
+				SWIFT_OPTIMIZATION_LEVEL = "-O";
+				SWIFT_VERSION = 6.0;
+				TVOS_DEPLOYMENT_TARGET = 18.0;
+			};
+			name = Release;
+		};
+		E39EC6179479169BFA22C472 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = "App Icon & Top Shelf Image";
+				ASSETCATALOG_COMPILER_LAUNCHIMAGE_NAME = LaunchImage;
+				CURRENT_PROJECT_VERSION = 1;
+				GENERATE_INFOPLIST_FILE = NO;
+				INFOPLIST_FILE = DouyinTV/Info.plist;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+				);
+				MARKETING_VERSION = 0.1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = dev.douyintv.app;
+				SDKROOT = appletvos;
+				TARGETED_DEVICE_FAMILY = 3;
+			};
+			name = Release;
+		};
+/* End XCBuildConfiguration section */
+
+/* Begin XCConfigurationList section */
+		B0FA926981956D7128378489 /* Build configuration list for PBXProject "DouyinTV" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				B0F1CF3972418D0F5DF41BBF /* Debug */,
+				B5733D602D81D8EE6BBE98F0 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Debug;
+		};
+		B86CE5E8EDBC0393D2A75A51 /* Build configuration list for PBXNativeTarget "DouyinTV" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				ADC7ED7AECB3BC82147585B5 /* Debug */,
+				E39EC6179479169BFA22C472 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Debug;
+		};
+/* End XCConfigurationList section */
+
+/* Begin XCLocalSwiftPackageReference section */
+		6B4C02644EAAC1999246C219 /* XCLocalSwiftPackageReference "." */ = {
+			isa = XCLocalSwiftPackageReference;
+			relativePath = .;
+		};
+/* End XCLocalSwiftPackageReference section */
+
+/* Begin XCSwiftPackageProductDependency section */
+		FE87985D8F8C9E3C8A233F11 /* DouyinFeed */ = {
+			isa = XCSwiftPackageProductDependency;
+			productName = DouyinFeed;
+		};
+/* End XCSwiftPackageProductDependency section */
+	};
+	rootObject = 300954B75B845529A34E0C49 /* Project object */;
+}
