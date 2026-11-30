@@ -1,9 +1,10 @@
 # Douyin TV worker
 
 This is a SwiftUI and AVPlayer prototype for watching Douyin's anonymous
-recommendations on Apple TV. A local Python bridge reads the public guest feed
-without logging in. See `README.md` for setup and checks and
-`docs/architecture.md` for the bridge design and current verification limits.
+recommendations on Apple TV. A macOS companion app (`Companion/`) reads the
+public guest feed without logging in; `bridge/` is the earlier Python version.
+See `README.md` for setup and checks and `docs/architecture.md` for the
+companion design and current verification limits.
 
 The `claude-douyin` worker runs in its assigned Git worktree. Reuse it for
 subsequent tasks and keep the coordinator's main checkout free for its work.

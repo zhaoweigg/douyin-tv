@@ -4,15 +4,78 @@ public struct FeedVideo: Codable, Identifiable, Equatable, Sendable {
     public let id: String
     public let title: String
     public let author: String
+    /// The relay through the Mac. Always present; used when there is no direct address or it fails.
     public let playbackURL: URL
+    /// Douyin's own video address, when the Mac supplies one. The TV streams from it without the Mac.
+    public let directURL: URL?
     public let sourceURL: URL?
+    /// Douyin's public identifier for the creator, when the Mac supplies one. It opens their page.
+    public let authorID: String?
 
-    public init(id: String, title: String, author: String, playbackURL: URL, sourceURL: URL? = nil) {
+    public init(id: String, title: String, author: String, playbackURL: URL, directURL: URL? = nil,
+                sourceURL: URL? = nil, authorID: String? = nil) {
         self.id = id
         self.title = title
         self.author = author
         self.playbackURL = playbackURL
+        self.directURL = directURL
         self.sourceURL = sourceURL
+        self.authorID = authorID
+    }
+
+    /// A direct address is used only if it is plain HTTPS, and a creator identifier only if it is
+    /// plain URL-safe text; anything else is dropped rather than trusted.
+    func keepingOnlySafeExtras() -> FeedVideo {
+        FeedVideo(id: id, title: title, author: author, playbackURL: playbackURL,
+                  directURL: directURL.flatMap { $0.isPlainHTTPS ? $0 : nil }, sourceURL: sourceURL,
+                  authorID: authorID.flatMap { Self.isCreatorID($0) ? $0 : nil })
+    }
+
+    static func isCreatorID(_ value: String) -> Bool {
+        (16...128).contains(value.utf8.count) && value.utf8.allSatisfy { byte in
+            (48...57).contains(byte) || (65...90).contains(byte) || (97...122).contains(byte) || byte == 45 || byte == 95
+        }
+    }
+}
+
+extension URL {
+    var isPlainHTTPS: Bool {
+        scheme?.lowercased() == "https" && !(host ?? "").isEmpty && user == nil && password == nil
+    }
+}
+
+/// One video on a creator's page. It carries no address; the Mac looks that up when it is opened.
+public struct CreatorVideo: Codable, Identifiable, Equatable, Sendable {
+    public let id: String
+    public let title: String
+    public let coverURL: URL?
+    public let duration: Int?
+
+    public init(id: String, title: String, coverURL: URL? = nil, duration: Int? = nil) {
+        self.id = id
+        self.title = title
+        self.coverURL = coverURL
+        self.duration = duration
+    }
+}
+
+public struct CreatorPage: Codable, Equatable, Sendable {
+    public let videos: [CreatorVideo]
+    public init(videos: [CreatorVideo]) { self.videos = videos }
+
+    public static func decode(_ data: Data) throws -> CreatorPage {
+        guard let page = try? JSONDecoder().decode(CreatorPage.self, from: data) else { throw FeedError.invalidFeed }
+        var ids = Set<String>()
+        var videos: [CreatorVideo] = []
+        for video in page.videos {
+            // The identifier becomes part of a request to the Mac, so it must be a plain number.
+            guard (8...30).contains(video.id.utf8.count), video.id.utf8.allSatisfy({ (48...57).contains($0) }),
+                  ids.insert(video.id).inserted else { throw FeedError.invalidFeed }
+            videos.append(CreatorVideo(id: video.id, title: video.title,
+                                       coverURL: video.coverURL.flatMap { $0.isPlainHTTPS ? $0 : nil },
+                                       duration: video.duration.flatMap { $0 > 0 ? $0 : nil }))
+        }
+        return CreatorPage(videos: videos)
     }
 }
 
@@ -32,7 +95,7 @@ public struct FeedPage: Codable, Equatable, Sendable {
                 throw FeedError.invalidFeed
             }
         }
-        return page
+        return FeedPage(videos: page.videos.map { $0.keepingOnlySafeExtras() })
     }
 }
 
@@ -40,9 +103,9 @@ public enum FeedError: LocalizedError, Equatable {
     case invalidAddress, invalidFeed, unpaired, unavailable(String)
     public var errorDescription: String? {
         switch self {
-        case .invalidAddress: "Enter a bridge address such as http://MacBook.local:8787."
-        case .invalidFeed: "The bridge returned an invalid video feed. Update the bridge and try again."
-        case .unpaired: "The pairing code did not match. Check the code in the bridge terminal."
+        case .invalidAddress: "Enter the address shown in Douyin TV Companion, such as http://MacBook.local:8787."
+        case .invalidFeed: "Your Mac returned an invalid video feed. Update Douyin TV Companion and try again."
+        case .unpaired: "The pairing code did not match. Check the code under the Douyin TV Companion icon in your Mac's menu bar."
         case .unavailable(let message): message
         }
     }
@@ -73,19 +136,44 @@ public struct BridgeClient: Sendable {
     public init(configuration: BridgeConfiguration) { self.configuration = configuration }
 
     public func fetch() async throws -> FeedPage {
-        var request = URLRequest(url: configuration.url.appendingPathComponent("api/feed"))
+        try FeedPage.decode(try await get("api/feed"), bridgeURL: configuration.url)
+    }
+
+    /// The videos a creator's public page shows a guest.
+    public func creator(id: String) async throws -> CreatorPage {
+        guard FeedVideo.isCreatorID(id) else { throw FeedError.invalidFeed }
+        return try CreatorPage.decode(try await get("api/creator/\(id)"))
+    }
+
+    /// One of a creator's videos, with addresses to play it from.
+    public func video(id: String) async throws -> FeedVideo {
+        let data = try await get("api/video/\(id)")
+        guard let entry = try? JSONDecoder().decode(SingleVideo.self, from: data).video, entry.id == id,
+              let page = try? JSONEncoder().encode(FeedPage(videos: [entry])),
+              let video = try FeedPage.decode(page, bridgeURL: configuration.url).videos.first else {
+            throw FeedError.invalidFeed
+        }
+        return video
+    }
+
+    private func get(_ path: String) async throws -> Data {
+        var request = URLRequest(url: configuration.url.appendingPathComponent(path))
         request.setValue(configuration.code, forHTTPHeaderField: "X-Pairing-Code")
         request.timeoutInterval = 55
         let (data, response) = try await URLSession.shared.data(for: request)
         guard let response = response as? HTTPURLResponse else { throw FeedError.invalidFeed }
         if response.statusCode == 401 { throw FeedError.unpaired }
+        if response.statusCode == 404 {
+            throw FeedError.unavailable("This needs a newer Douyin TV Companion on your Mac.")
+        }
         guard response.statusCode == 200 else {
             let message = (try? JSONDecoder().decode(BridgeMessage.self, from: data).message)
-                ?? "The bridge could not load videos. Check its terminal and try again."
+                ?? "Your Mac could not load videos. Check Douyin TV Companion in your Mac's menu bar and try again."
             throw FeedError.unavailable(message)
         }
-        return try FeedPage.decode(data, bridgeURL: configuration.url)
+        return data
     }
 }
 
+private struct SingleVideo: Decodable { let video: FeedVideo }
 private struct BridgeMessage: Decodable { let message: String }

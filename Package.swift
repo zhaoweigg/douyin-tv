@@ -4,9 +4,14 @@ import PackageDescription
 let package = Package(
     name: "DouyinFeed",
     platforms: [.macOS(.v13), .tvOS(.v18)],
-    products: [.library(name: "DouyinFeed", targets: ["DouyinFeed"])],
+    products: [
+        .library(name: "DouyinFeed", targets: ["DouyinFeed"]),
+        .library(name: "CompanionCore", targets: ["CompanionCore"]),
+    ],
     targets: [
         .target(name: "DouyinFeed", path: "DouyinTV/Core"),
-        .testTarget(name: "DouyinFeedTests", dependencies: ["DouyinFeed"], path: "Tests/DouyinFeedTests")
+        .target(name: "CompanionCore", path: "Companion/Core"),
+        .testTarget(name: "DouyinFeedTests", dependencies: ["DouyinFeed"], path: "Tests/DouyinFeedTests"),
+        .testTarget(name: "CompanionCoreTests", dependencies: ["CompanionCore"], path: "Tests/CompanionCoreTests"),
     ]
 )
