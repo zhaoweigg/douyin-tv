@@ -10,3 +10,5 @@ __pycache__/
 *.pyc
 .bridge/
 .env
+.claude/worktrees/
+.claude/settings.local.json
