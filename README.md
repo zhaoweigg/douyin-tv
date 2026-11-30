@@ -121,11 +121,12 @@ fixtures, not Douyin.
 
 ## The earlier Python bridge
 
-`bridge/` holds the first bridge: a terminal program that drives a headless
-Chromium through Playwright. It speaks the same protocol as the companion, so
-the TV app works with either. On 2026-11-30 Douyin answered its headless
-browser with a verification page, and the bridge returned no videos; the
-companion app is the supported path. Setup, if you want to compare:
+`bridge/` holds the first bridge: a terminal program that drives Chromium
+through Playwright. It speaks the same protocol as the companion, so the TV
+app works with either. On 2026-11-29 the tvOS 27.2 simulator played a live
+recommendation through it using its visible browser (`--headed`). Its headless
+browser received a verification page and returned no videos. The companion app
+is the supported path. Setup, if you want to compare:
 
 ```sh
 python3 -m venv .venv && source .venv/bin/activate

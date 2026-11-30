@@ -36,7 +36,8 @@ Observed on 2026-11-30 from one residential network:
   page, and the feed endpoint returns an empty body to a request without the
   page's own parameters. The TV cannot fetch the feed directly.
 - A headless Chromium driven by automation (the earlier Python bridge)
-  receives a slider verification page.
+  receives a slider verification page. The same bridge with a visible browser
+  window played a live recommendation in the simulator on 2026-11-29.
 - A WebKit view inside a Mac app receives the guest page and its
   recommendations.
 - The video CDN answers a request that carries no cookies and no special

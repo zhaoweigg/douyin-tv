@@ -211,9 +211,10 @@ final class PlaybackModel: ObservableObject {
         }
         playerObservation = player.observe(\.timeControlStatus, options: [.initial, .new]) { [weak self] player, _ in
             let status = player.timeControlStatus
+            let hasItem = player.currentItem != nil
             Task { @MainActor [weak self] in
                 self?.isPlaying = status == .playing
-                self?.isBuffering = status == .waitingToPlayAtSpecifiedRate
+                self?.isBuffering = hasItem && status == .waitingToPlayAtSpecifiedRate
             }
         }
     }
@@ -226,7 +227,11 @@ final class PlaybackModel: ObservableObject {
         clock.duration = 0
         seekTarget = nil
         lastSkip = nil
-        guard let video else { player.replaceCurrentItem(with: nil); return }
+        guard let video else {
+            player.replaceCurrentItem(with: nil)
+            isBuffering = false
+            return
+        }
         wantsPlayback = true
         // Stream straight from Douyin's video server when the Mac supplied that address.
         if let direct = video.directURL {

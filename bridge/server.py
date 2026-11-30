@@ -10,6 +10,7 @@ import re
 import secrets
 import socket
 import threading
+import time
 from urllib.error import HTTPError, URLError
 from urllib.parse import parse_qs, urlsplit
 from urllib.request import Request, urlopen
@@ -93,44 +94,63 @@ class BridgeHandler(BaseHTTPRequestHandler):
             self._json(416, {"message": "Only a single byte range is supported."}, head)
             return
         try:
-            url, headers = self.server.guest.playback(identifier)
-            if requested_range:
-                headers["Range"] = requested_range
-            upstream = self.server.opener(Request(url, headers=headers), timeout=25)
+            sources = self.server.guest.playback(identifier)
         except (GuestUnavailable, TimeoutError):
             self._json(410, {"message": "This video is no longer available. Try the next video."}, head)
             return
-        except HTTPError as exc:
-            status = 416 if exc.code == 416 else 502
-            self._json(status, {"message": "Douyin did not serve this video. Try the next video."}, head)
-            return
-        except (URLError, OSError):
-            self._json(502, {"message": "Could not connect to the video server."}, head)
-            return
-        with upstream:
-            content_type = upstream.headers.get("Content-Type", "application/octet-stream")
-            if not (content_type.startswith("video/") or "octet-stream" in content_type):
-                self._json(502, {"message": "Douyin returned an unsupported video format."}, head)
-                return
-            self.send_response(upstream.status)
-            for name in ("Content-Type", "Content-Length", "Content-Range", "Accept-Ranges"):
-                if upstream.headers.get(name):
-                    self.send_header(name, upstream.headers[name])
-            self.send_header("Cache-Control", "no-store")
-            # Closing the response also delimits upstreams that omit Content-Length.
-            self.send_header("Connection", "close")
-            self.end_headers()
-            self.close_connection = True
-            if head:
-                return
+        deadline = time.monotonic() + 25
+        error_message = "Could not connect to the video server."
+        for url, headers in sources:
+            remaining = deadline - time.monotonic()
+            if remaining <= 0:
+                break
+            headers = headers.copy()
+            cookie = headers.pop("Cookie", None)
+            request = Request(url, headers=headers)
+            if cookie:
+                request.add_unredirected_header("Cookie", cookie)
+            if requested_range:
+                request.add_header("Range", requested_range)
             try:
-                while True:
-                    data = upstream.read(128 * 1024)
-                    if not data:
-                        break
-                    self.wfile.write(data)
-            except (BrokenPipeError, ConnectionResetError, TimeoutError, OSError):
-                pass  # AVPlayer cancels requests on skips and while seeking.
+                upstream = self.server.opener(request, timeout=remaining)
+            except HTTPError as exc:
+                exc.close()
+                error_message = "Douyin did not serve this video. Try the next video."
+                if exc.code == 416:
+                    self._json(416, {"message": error_message}, head)
+                    return
+                continue
+            except (URLError, OSError):
+                continue
+            content_type = upstream.headers.get("Content-Type", "application/octet-stream")
+            if content_type.startswith("video/") or "octet-stream" in content_type:
+                with upstream:
+                    self._stream_media(upstream, head)
+                return
+            upstream.close()
+            error_message = "Douyin returned an unsupported video format."
+        self._json(502, {"message": error_message}, head)
+
+    def _stream_media(self, upstream, head):
+        self.send_response(upstream.status)
+        for name in ("Content-Type", "Content-Length", "Content-Range", "Accept-Ranges"):
+            if upstream.headers.get(name):
+                self.send_header(name, upstream.headers[name])
+        self.send_header("Cache-Control", "no-store")
+        # Closing the response also delimits upstreams that omit Content-Length.
+        self.send_header("Connection", "close")
+        self.end_headers()
+        self.close_connection = True
+        if head:
+            return
+        try:
+            while True:
+                data = upstream.read(128 * 1024)
+                if not data:
+                    break
+                self.wfile.write(data)
+        except (BrokenPipeError, ConnectionResetError, TimeoutError, OSError):
+            pass  # AVPlayer cancels requests on skips and while seeking.
 
 
 def main():
