@@ -15,10 +15,11 @@ This is an independent prototype, not an official Douyin app.
 - Pairing protects the local bridge. The pairing code is **not a Douyin login**.
 - An explicitly labeled Apple HLS sample lets you check playback separately.
 
-Anonymous recommendation playback was observed on Douyin's website during
-initial research. **The bridge-to-Apple-TV integration is experimental and has
-not yet been verified with a live Douyin feed end to end.** Guest access can
-vary by network, region, and changes to Douyin's website.
+On November 29, 2026, the tvOS 27.2 simulator played a live Douyin
+recommendation through the bridge without signing in. The simulator also
+played two local test clips and advanced automatically. The live check used
+the visible guest browser. The headless browser received a verification page.
+Guest access can vary by network, region, and changes to Douyin's website.
 
 ## Run the bridge
 
@@ -30,7 +31,7 @@ python3 -m venv .venv
 source .venv/bin/activate
 python -m pip install -r bridge/requirements.txt
 python -m playwright install chromium
-python -m bridge.server --host 0.0.0.0
+python -m bridge.server --host 0.0.0.0 --headed
 ```
 
 Keep the terminal running. Enter its `.local` address and eight-character pairing
@@ -45,17 +46,11 @@ accepted so the app does not need a global App Transport Security exception.
 The default without `--host 0.0.0.0` listens only on the computer itself.
 This is a local development bridge; do not expose it directly to the internet.
 
-### If guest videos do not load
-
-```sh
-python -m bridge.server --host 0.0.0.0 --headed
-```
-
-This opens the bridge's separate, temporary browser so you can inspect what
-Douyin is serving. It never reads your normal browser profile, imports cookies,
-or signs in. Ordinary anonymous session cookies remain in memory and disappear
-when the process exits. If Douyin requires login, verification, or denies guest
-access, the prototype reports the failure. It does not bypass access controls.
+`--headed` opens a separate, temporary browser so you can see what Douyin is
+serving. You can omit it to try running without a window. The bridge uses a
+fresh guest session each time. Its session cookies stay in memory until the
+process exits. If Douyin requires login or verification, the app reports the
+failure.
 
 ## Run the TV app
 
@@ -89,9 +84,8 @@ Swift tests validate bridge configuration and the feed contract. Python tests
 cover recommendation parsing, deduplication, pairing, failure responses, and an
 actual HTTP video relay with byte ranges. They use local fixtures, not Douyin.
 
-Initial verification: the tvOS simulator SDK build passes, as do six Swift tests
-and ten Python tests. This computer does not currently have a tvOS simulator
-runtime installed, so the TV interface has not yet been launched or visually
-verified here.
+The tvOS 27.2 simulator build passes, as do six Swift tests and twelve Python
+tests. Playback on a physical Apple TV over the local network still needs
+verification.
 
 See [architecture](docs/architecture.md) for the integration boundary and limits.

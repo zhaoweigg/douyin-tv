@@ -5,7 +5,7 @@ import unittest
 from urllib.error import HTTPError
 from urllib.request import Request, urlopen
 
-from bridge.guest import GuestUnavailable, GuestVideo, extract_videos
+from bridge.guest import GuestUnavailable, GuestVideo, extract_videos, is_recommendation_page
 from bridge.server import BridgeServer
 
 
@@ -18,6 +18,13 @@ def item(identifier="1234567890123456789", **extra):
 
 
 class ParserTests(unittest.TestCase):
+    def test_recommendation_page_excludes_curated_redirect(self):
+        self.assertTrue(is_recommendation_page("https://www.douyin.com/?recommend=1&from_nav=1"))
+        self.assertTrue(is_recommendation_page("https://www.douyin.com/?recommend=1"))
+        self.assertFalse(is_recommendation_page("https://www.douyin.com/jingxuan?recommend=1"))
+        self.assertFalse(is_recommendation_page("https://www.douyin.com/"))
+        self.assertFalse(is_recommendation_page("https://example.com/?recommend=1"))
+
     def test_parses_nested_feed_and_deduplicates(self):
         videos = extract_videos({"data": {"aweme_list": [item(), item()]}})
         self.assertEqual(len(videos), 1)
@@ -32,11 +39,14 @@ class ParserTests(unittest.TestCase):
 
     def test_prefers_regular_h264_and_retains_upstream_query(self):
         video = item(video={
-            "play_addr_h264": {"url_list": ["//cdn.example/clip.mp4?signature=abc"]},
-            "play_addr": {"url_list": ["https://cdn.example/hevc.mp4"]},
+            "play_addr_h264": {"url_list": ["//cdn.example/clip.mp4?signature=abc",
+                                           "https://www.douyin.com/aweme/v1/play/?video_id=sample"]},
+            "play_addr": {"url_list": ["https://cdn.example/hevc.mp4", "//cdn.example/clip.mp4?signature=abc"]},
         })
-        self.assertEqual(extract_videos(video)[0].media_url,
-                         "https://cdn.example/clip.mp4?signature=abc")
+        parsed = extract_videos(video)[0]
+        self.assertEqual(parsed.media_url, "https://cdn.example/clip.mp4?signature=abc")
+        self.assertEqual(parsed.alternate_media_urls,
+                         ("https://www.douyin.com/aweme/v1/play/?video_id=sample", "https://cdn.example/hevc.mp4"))
 
     def test_unknown_metadata_does_not_crash_parser(self):
         self.assertEqual(extract_videos({"nothing": [None, 4, "text"]}), [])
@@ -51,6 +61,17 @@ class MediaOrigin(BaseHTTPRequestHandler):
         pass
 
     def do_GET(self):
+        if self.path == "/denied":
+            self.send_error(403)
+            return
+        if self.path == "/redirect":
+            self.send_response(302)
+            self.send_header("Location", "/clip.mp4")
+            self.end_headers()
+            return
+        if self.headers.get("Cookie"):
+            self.send_error(400, "Cookies must not be forwarded to the media redirect")
+            return
         requested = self.headers.get("Range")
         if requested:
             start, end = requested.removeprefix("bytes=").split("-")
@@ -72,6 +93,7 @@ class FakeGuest:
     def __init__(self, media_url):
         self.media_url = media_url
         self.fail = False
+        self.use_alternate = False
 
     def fetch(self):
         if self.fail:
@@ -81,7 +103,10 @@ class FakeGuest:
     def playback(self, identifier):
         if identifier != "1234567890123456789":
             raise GuestUnavailable("Unknown video")
-        return self.media_url, {"Referer": "https://www.douyin.com/"}
+        if self.use_alternate:
+            origin = self.media_url.rsplit("/", 1)[0]
+            return [(f"{origin}/denied", {}), (f"{origin}/redirect", {"Cookie": "guest=value"})]
+        return [(self.media_url, {"Referer": "https://www.douyin.com/"})]
 
 
 class HTTPTests(unittest.TestCase):
@@ -125,6 +150,16 @@ class HTTPTests(unittest.TestCase):
             self.assertEqual(response.status, 206)
             self.assertEqual(response.headers["Content-Range"], "bytes 10-29/1000")
             self.assertEqual(response.read(), BODY[10:30])
+
+    def test_proxy_uses_an_alternate_and_keeps_range_across_redirect(self):
+        self.guest.use_alternate = True
+        try:
+            with self.get("/api/media/1234567890123456789?code=AB123456", Range="bytes=10-29") as response:
+                self.assertEqual(response.status, 206)
+                self.assertEqual(response.headers["Content-Range"], "bytes 10-29/1000")
+                self.assertEqual(response.read(), BODY[10:30])
+        finally:
+            self.guest.use_alternate = False
 
     def test_proxy_serves_full_video(self):
         with self.get("/api/media/1234567890123456789?code=AB123456") as response:

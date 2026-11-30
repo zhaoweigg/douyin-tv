@@ -36,15 +36,16 @@ remote connections should terminate HTTPS at a trusted reverse proxy.
 
 ## Limits and next verification
 
-The actual feed JSON shape and CDN requirements can change. The parser accepts
-nested recommendation objects with standard aweme/video fields, but needs
-validation against the current live response. The presence of a public guest
-website does not guarantee uninterrupted guest access from every network.
+The feed JSON shape and CDN requirements can change. The bridge captures
+recommendations from Douyin's recommended page and reports redirects to other
+pages or guest verification. The relay tries the playback addresses Douyin
+supplies in order, preserving the TV's byte range on each request.
 
-Next required integration check: run the bridge against Douyin, inspect the
-guest feed response, then play, skip, seek, and auto-advance on a tvOS simulator
-and a physical Apple TV. A physical-device check must also cover Local Network
-permission and Chinese text at viewing distance.
+On November 29, 2026, the tvOS 27.2 simulator loaded and played a live guest
+recommendation through the relay using the visible guest browser. It also
+played and automatically advanced local H.264 test clips. Repeat live playback
+across more videos and guest sessions. A physical Apple TV check should cover
+Local Network permission, remote controls, and Chinese text at viewing distance.
 
 Production distribution additionally needs app icons, accessibility review,
 privacy and platform review, and a decision about maintaining the companion
@@ -55,7 +56,7 @@ bridge. This repository starts the prototype; it is not a released product.
 - [Apple tvOS development](https://developer.apple.com/tvos/)
 - [Apple AVPlayer](https://developer.apple.com/documentation/avfoundation/avplayer)
 - [Apple remote move commands](https://developer.apple.com/documentation/swiftui/view/onmovecommand(perform:))
-- [Douyin public guest recommendations](https://www.douyin.com/?recommend=1)
+- [Douyin public guest recommendations](https://www.douyin.com/?recommend=1&from_nav=1)
 - [Douyin account-video API documentation](https://open.douyin.com/platform/resource/docs/openapi/video-management/douyin/search-video/account-video-list/)
 - [Playwright isolated contexts](https://playwright.dev/python/docs/api/class-browser)
 - [Playwright request context cookie behavior](https://playwright.dev/python/docs/api/class-apirequestcontext)

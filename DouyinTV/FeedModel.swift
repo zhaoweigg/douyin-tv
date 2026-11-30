@@ -92,9 +92,10 @@ final class PlaybackModel: ObservableObject {
         player.automaticallyWaitsToMinimizeStalling = true
         playerObservation = player.observe(\.timeControlStatus, options: [.initial, .new]) { [weak self] player, _ in
             let status = player.timeControlStatus
+            let hasItem = player.currentItem != nil
             Task { @MainActor [weak self] in
                 self?.isPlaying = status == .playing
-                self?.isBuffering = status == .waitingToPlayAtSpecifiedRate
+                self?.isBuffering = hasItem && status == .waitingToPlayAtSpecifiedRate
             }
         }
     }
@@ -103,7 +104,11 @@ final class PlaybackModel: ObservableObject {
         observation = nil
         error = nil
         player.pause()
-        guard let video else { player.replaceCurrentItem(with: nil); return }
+        guard let video else {
+            player.replaceCurrentItem(with: nil)
+            isBuffering = false
+            return
+        }
         let item = AVPlayerItem(url: video.playbackURL)
         observation = item.observe(\.status, options: [.new]) { [weak self] item, _ in
             let failed = item.status == .failed

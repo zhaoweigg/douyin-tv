@@ -7,7 +7,10 @@ from dataclasses import dataclass
 import json
 import re
 import time
-from urllib.parse import unquote, urlsplit
+from urllib.parse import parse_qs, unquote, urlsplit
+
+
+RECOMMENDATION_URL = "https://www.douyin.com/?recommend=1&from_nav=1"
 
 
 class GuestUnavailable(RuntimeError):
@@ -20,6 +23,7 @@ class GuestVideo:
     title: str
     author: str
     media_url: str
+    alternate_media_urls: tuple[str, ...] = ()
 
     def public(self, base: str, code: str) -> dict:
         return {
@@ -40,6 +44,12 @@ def media_url(value) -> str | None:
     if parsed.username or parsed.password:
         return None
     return value
+
+
+def is_recommendation_page(url: str) -> bool:
+    parsed = urlsplit(url)
+    return (parsed.hostname == "www.douyin.com" and parsed.path == "/"
+            and parse_qs(parsed.query).get("recommend") == ["1"])
 
 
 def extract_videos(payload) -> list[GuestVideo]:
@@ -67,15 +77,21 @@ def extract_videos(payload) -> list[GuestVideo]:
         addresses = [video.get("play_addr_h264"), video.get("play_addr")]
         addresses += [entry.get("play_addr") for entry in video.get("bit_rate", [])
                       if isinstance(entry, dict) and not entry.get("is_h265")]
-        url = next((media_url(url) for address in addresses if isinstance(address, dict)
-                    for url in address.get("url_list", []) if media_url(url)), None)
-        if not url:
+        urls = {}
+        for address in addresses:
+            candidates = address.get("url_list") if isinstance(address, dict) else None
+            if isinstance(candidates, list):
+                for candidate in candidates:
+                    if url := media_url(candidate):
+                        urls[url] = None
+        if not urls:
             continue
+        primary, *alternates = urls
         author = node.get("author") or {}
         if not isinstance(author, dict):
             author = {}
         result.append(GuestVideo(identifier, str(node.get("desc") or "Douyin video"),
-                                 str(author.get("nickname") or "Douyin creator"), url))
+                                 str(author.get("nickname") or "Douyin creator"), primary, tuple(alternates)))
         seen.add(identifier)
     return result
 
@@ -94,7 +110,7 @@ class GuestBrowser:
     def fetch(self) -> list[GuestVideo]:
         return self.pool.submit(self._fetch).result(timeout=50)
 
-    def playback(self, identifier: str) -> tuple[str, dict]:
+    def playback(self, identifier: str) -> list[tuple[str, dict]]:
         return self.pool.submit(self._playback, identifier).result(timeout=15)
 
     def _remember(self, payload):
@@ -108,10 +124,11 @@ class GuestBrowser:
             self.delivered.discard(identifier)
 
     def _capture(self, response):
-        parsed = urlsplit(response.url)
-        if parsed.hostname not in ("www.douyin.com", "www.iesdouyin.com"):
+        if not is_recommendation_page(self.page.url):
             return
-        if "/aweme/" not in parsed.path or response.status != 200:
+        parsed = urlsplit(response.url)
+        if (parsed.hostname != "www.douyin.com" or parsed.path.rstrip("/") != "/aweme/v1/web/tab/feed"
+                or response.status != 200):
             return
         try:
             self._remember(response.json())
@@ -133,15 +150,16 @@ class GuestBrowser:
             self.context = self.browser.new_context(
                 locale="zh-CN", viewport={"width": 1600, "height": 1000}
             )
+            # Set this up before navigation so it applies after guest-page redirects too.
+            self.context.add_init_script("""
+                window.addEventListener('play', ({ target }) => {
+                    if (target instanceof HTMLVideoElement) target.muted = true;
+                }, true);
+            """)
             self.page = self.context.new_page()
-            self.page.on("response", self._capture)
-            self.page.goto("https://www.douyin.com/?recommend=1",
-                           wait_until="domcontentloaded", timeout=25000)
             self.user_agent = self.page.evaluate("navigator.userAgent")
-            # Mute the bridge's player so only the Apple TV produces sound.
-            self.page.locator("video").evaluate_all(
-                "(videos) => videos.forEach(video => { video.muted = true; })"
-            )
+            self.page.on("response", self._capture)
+            self.page.goto(RECOMMENDATION_URL, wait_until="domcontentloaded", timeout=25000)
         except Exception as exc:
             self._close_browser()
             raise GuestUnavailable(
@@ -162,14 +180,32 @@ class GuestBrowser:
         if self.page is None or self.page.is_closed():
             self._close_browser()
             self._start()
+        from playwright.sync_api import Error as PlaywrightError
+
         deadline = time.monotonic() + 18
         advances = 0
         while not self.pending and time.monotonic() < deadline:
             self.page.wait_for_timeout(500)  # Pumps response callbacks on the worker.
-            self._embedded_data()
-            if not self.pending and advances < 5:
-                self.page.locator("body").press("ArrowDown")
+            try:
+                if self.page.title().strip() == "验证码中间页":
+                    raise GuestUnavailable(
+                        "Douyin is asking this guest session for browser verification. Try again later."
+                    )
+                if is_recommendation_page(self.page.url):
+                    self._embedded_data()
+            except PlaywrightError as exc:
+                # The site can redirect while Playwright is reading the old document.
+                if "Execution context was destroyed" not in str(exc):
+                    raise
+                continue
+            if not self.pending and advances < 5 and is_recommendation_page(self.page.url):
+                self.page.keyboard.press("ArrowDown")
                 advances += 1
+        if not is_recommendation_page(self.page.url):
+            self._close_browser()
+            raise GuestUnavailable(
+                "Douyin redirected away from guest recommendations. Try again later."
+            )
         results = []
         while self.pending and len(results) < 6:
             identifier = self.pending.popleft()
@@ -188,11 +224,14 @@ class GuestBrowser:
         video = self.videos.get(identifier)
         if video is None:
             raise GuestUnavailable("This video has left the guest session. Load the next video.")
-        headers = {"Referer": "https://www.douyin.com/", "User-Agent": self.user_agent}
-        cookies = self.context.cookies([video.media_url])
-        if cookies:
-            headers["Cookie"] = "; ".join(f'{c["name"]}={c["value"]}' for c in cookies)
-        return video.media_url, headers
+        sources = []
+        for url in (video.media_url, *video.alternate_media_urls):
+            headers = {"Referer": "https://www.douyin.com/", "User-Agent": self.user_agent}
+            cookies = self.context.cookies([url])
+            if cookies:
+                headers["Cookie"] = "; ".join(f'{c["name"]}={c["value"]}' for c in cookies)
+            sources.append((url, headers))
+        return sources
 
     def _close_browser(self):
         if self.browser is not None:
