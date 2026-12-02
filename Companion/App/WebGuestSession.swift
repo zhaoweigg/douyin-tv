@@ -23,6 +23,8 @@ final class WebGuestSession: NSObject, ObservableObject, GuestSource {
     private var videos: [String: GuestVideo] = [:]
     private var order: [String] = []
     private var delivered = Set<String>()
+    /// When the page last supplied each video's address; addresses expire after a few hours.
+    private var seenAt: [String: Date] = [:]
     private var userAgent = ""
     private var monitor: Task<Void, Never>?
     private var topUp: Task<Void, Never>?
@@ -85,6 +87,7 @@ final class WebGuestSession: NSObject, ObservableObject, GuestSource {
         videos = [:]
         order = []
         delivered = []
+        seenAt = [:]
         shareVideos = []
         foundCount = 0
         start()
@@ -94,6 +97,7 @@ final class WebGuestSession: NSObject, ObservableObject, GuestSource {
 
     func fetch() async throws -> [GuestVideo] {
         if webView.url == nil { start() }
+        forgetStaleWaiting()
         let deadline = ContinuousClock.now + .seconds(40)
         while pending.isEmpty && ContinuousClock.now < deadline {
             if state == .needsVerification { throw GuestUnavailable(Self.verificationMessage) }
@@ -113,6 +117,10 @@ final class WebGuestSession: NSObject, ObservableObject, GuestSource {
             if order.isEmpty && !visitDelivered && ContinuousClock.now < visitDeadline {
                 throw GuestUnavailable(
                     "Douyin TV Companion is still opening Douyin on your Mac. Try again in a minute.")
+            }
+            if topUp != nil {
+                throw GuestUnavailable(
+                    "Douyin TV Companion is fetching fresh videos on your Mac. Try again in a minute.")
             }
             throw GuestUnavailable(
                 "Douyin is not serving guest recommendations right now. Check Douyin TV Companion in the "
@@ -156,6 +164,22 @@ final class WebGuestSession: NSObject, ObservableObject, GuestSource {
     }
 
     // MARK: More recommendations
+
+    /// Drops videos that waited so long that their addresses have expired or soon will, for
+    /// example overnight. Forgotten entirely, so a later visit can offer them again.
+    private func forgetStaleWaiting() {
+        let stale = pending.filter { !GuestFreshness.isFresh(seen: seenAt[$0] ?? .distantPast) }
+        guard !stale.isEmpty else { return }
+        for identifier in stale {
+            videos[identifier] = nil
+            seenAt[identifier] = nil
+        }
+        let gone = Set(stale)
+        pending.removeAll { gone.contains($0) }
+        order.removeAll { gone.contains($0) }
+        foundCount = order.count
+        log.info("Dropped \(stale.count) waiting videos whose addresses were too old.")
+    }
 
     private func loadMoreIfIdle() {
         guard topUp == nil, state == .ready else { return }
@@ -206,12 +230,14 @@ final class WebGuestSession: NSObject, ObservableObject, GuestSource {
                 order.append(video.id)
             }
             videos[video.id] = video
+            seenAt[video.id] = Date()
         }
         if order.count != known { log.info("Recommendations seen: \(self.order.count), waiting: \(self.pending.count)") }
         // History is bounded; the TV only needs the current and recent videos.
         while order.count > 240 {
             let identifier = order.removeFirst()
             videos[identifier] = nil
+            seenAt[identifier] = nil
             shareVideos.remove(identifier)
             delivered.remove(identifier)
             pending.removeAll { $0 == identifier }

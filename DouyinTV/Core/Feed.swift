@@ -177,3 +177,18 @@ public struct BridgeClient: Sendable {
 
 private struct SingleVideo: Decodable { let video: FeedVideo }
 private struct BridgeMessage: Decodable { let message: String }
+
+public enum FeedFreshness {
+    /// Douyin's video addresses expire a few hours after the Mac received them, so a video the
+    /// TV has held longer than this is asked for again instead of played.
+    public static let limit: TimeInterval = 90 * 60
+
+    /// `videos` without the entries after `index` that were received too long ago.
+    public static func droppingStaleUpcoming(
+        _ videos: [FeedVideo], after index: Int, received: [String: Date], now: Date = Date()
+    ) -> [FeedVideo] {
+        videos.enumerated().filter { position, video in
+            position <= index || now.timeIntervalSince(received[video.id] ?? now) < limit
+        }.map(\.element)
+    }
+}

@@ -380,3 +380,10 @@ private func message(_ data: Data) -> String? {
         #expect(unknownVideo == 503)
     }
 }
+
+@Test func aVideoThatWaitedTooLongIsNoLongerFresh() {
+    let now = Date()
+    #expect(GuestFreshness.isFresh(seen: now.addingTimeInterval(-60), now: now))
+    #expect(!GuestFreshness.isFresh(seen: now.addingTimeInterval(-GuestFreshness.limit), now: now))
+    #expect(!GuestFreshness.isFresh(seen: .distantPast, now: now))
+}

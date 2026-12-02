@@ -164,6 +164,12 @@ the relay. The relay address must be on the companion's own origin.
 Recommendations are deduplicated and recent video metadata is bounded to 240
 entries.
 
+Because the addresses expire, neither app hands out old ones. The companion
+drops a video that has waited more than an hour for the TV to ask, and the TV
+drops videos it has held unplayed for more than 90 minutes and asks for new
+ones. Before this rule, a TV that came back the next day was given the videos
+queued the day before, and every one failed to play.
+
 The pairing code is created on first launch, stored in the app's preferences,
 and omitted from logs. It grants access to the companion only. HTTP is limited
 to Bonjour names and localhost on the TV side; a remote connection should

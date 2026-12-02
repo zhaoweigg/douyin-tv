@@ -199,6 +199,16 @@ public enum CreatorListParser {
     }
 }
 
+public enum GuestFreshness {
+    /// Douyin's video addresses stop working about 3 to 4 hours after the page received them.
+    /// A video waiting longer than this is not handed to the TV, which needs time to play it.
+    public static let limit: TimeInterval = 60 * 60
+
+    public static func isFresh(seen: Date, now: Date = Date()) -> Bool {
+        now.timeIntervalSince(seen) < limit
+    }
+}
+
 public enum GuestCookies {
     /// The Cookie header a browser would send for `url`, from the guest session's own cookies.
     public static func header(for url: URL, from cookies: [HTTPCookie], now: Date = Date()) -> String? {

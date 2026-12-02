@@ -146,3 +146,16 @@ private let creatorB = "MS4wLjABAAAA_another-creator_9876543210"
     #expect(list.creators.count == FollowList.limit)
     #expect(list.creators.first?.name == "Creator \(FollowList.limit + 19)")
 }
+
+@Test func upcomingVideosHeldTooLongAreDroppedButEarlierOnesStay() {
+    let now = Date()
+    let old = now.addingTimeInterval(-FeedFreshness.limit - 1)
+    let videos = ["11111111", "22222222", "33333333", "44444444"].map {
+        FeedVideo(id: $0, title: "t", author: "a", playbackURL: URL(string: "http://mac.local:8787/api/media/\($0)")!)
+    }
+    let received = ["11111111": old, "22222222": old, "33333333": old, "44444444": now]
+    let kept = FeedFreshness.droppingStaleUpcoming(videos, after: 1, received: received, now: now)
+    // The first two are the current and previous videos; of those still waiting, only the new one stays.
+    #expect(kept.map(\.id) == ["11111111", "22222222", "44444444"])
+    #expect(FeedFreshness.droppingStaleUpcoming(videos, after: 0, received: [:], now: now).count == 4)
+}

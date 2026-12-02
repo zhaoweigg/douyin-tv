@@ -18,6 +18,8 @@ final class FeedModel: ObservableObject {
     private var creatorListings: [CreatorVideo] = []
     private var creatorIndex = 0
     private var savedFeed: (videos: [FeedVideo], index: Int)?
+    /// When each recommendation arrived from the Mac.
+    private var received: [String: Date] = [:]
 
     struct Creator: Identifiable, Equatable {
         let id: String
@@ -34,6 +36,7 @@ final class FeedModel: ObservableObject {
             generation += 1
             client = BridgeClient(configuration: configuration)
             videos = []
+            received = [:]
             index = 0
             isDemo = false
             leaveCreator()
@@ -51,6 +54,8 @@ final class FeedModel: ObservableObject {
             }
             return
         }
+        // After a long pause the videos still waiting have expired addresses; ask for new ones.
+        if !isDemo { videos = FeedFreshness.droppingStaleUpcoming(videos, after: index, received: received) }
         if index + 1 < videos.count { index += 1; return }
         if isDemo { index = (index + 1) % videos.count; return }
         let previousCount = videos.count
@@ -58,6 +63,8 @@ final class FeedModel: ObservableObject {
         if videos.count > previousCount { index += 1 }
         // Bound history while retaining the current item and recent previous videos.
         if index > 40 { videos.removeFirst(20); index -= 20 }
+        let kept = Set(videos.map(\.id))
+        received = received.filter { kept.contains($0.key) }
     }
 
     func previous() {
@@ -144,6 +151,8 @@ final class FeedModel: ObservableObject {
             let known = Set(videos.map(\.id))
             let additions = page.videos.filter { !known.contains($0.id) }
             videos.append(contentsOf: additions)
+            let now = Date()
+            for video in additions { received[video.id] = now }
             if additions.isEmpty {
                 message = "No new guest videos arrived. Try again or check Douyin TV Companion on your Mac."
             }
