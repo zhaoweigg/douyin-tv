@@ -156,8 +156,23 @@ public struct BridgeClient: Sendable {
         return video
     }
 
-    private func get(_ path: String) async throws -> Data {
-        var request = URLRequest(url: configuration.url.appendingPathComponent(path))
+    public func comments(videoID: String, parentID: String? = nil, cursor: Int = 0) async throws -> CommentPage {
+        guard VideoComment.isIdentifier(videoID), parentID.map(VideoComment.isIdentifier) ?? true, cursor >= 0 else {
+            throw FeedError.unavailable("This comment thread could not be opened.")
+        }
+        let path = parentID.map { "api/comments/\(videoID)/\($0)/replies" } ?? "api/comments/\(videoID)"
+        let data = try await get(path, query: [URLQueryItem(name: "cursor", value: String(cursor))])
+        guard let page = try? JSONDecoder().decode(CommentPage.self, from: data),
+              page.comments.allSatisfy({ VideoComment.isIdentifier($0.id) && $0.replyCount >= 0 }),
+              page.nextCursor.map({ $0 > cursor }) ?? true else {
+            throw FeedError.unavailable("Your Mac returned an invalid comments page.")
+        }
+        return page
+    }
+
+    private func get(_ path: String, query: [URLQueryItem] = []) async throws -> Data {
+        let url = configuration.url.appendingPathComponent(path)
+        var request = URLRequest(url: query.isEmpty ? url : url.appending(queryItems: query))
         request.setValue(configuration.code, forHTTPHeaderField: "X-Pairing-Code")
         request.timeoutInterval = 55
         let (data, response) = try await URLSession.shared.data(for: request)
@@ -183,12 +198,16 @@ public enum FeedFreshness {
     /// TV has held longer than this is asked for again instead of played.
     public static let limit: TimeInterval = 90 * 60
 
+    public static func isFresh(received: Date, now: Date = Date()) -> Bool {
+        now.timeIntervalSince(received) < limit
+    }
+
     /// `videos` without the entries after `index` that were received too long ago.
     public static func droppingStaleUpcoming(
         _ videos: [FeedVideo], after index: Int, received: [String: Date], now: Date = Date()
     ) -> [FeedVideo] {
         videos.enumerated().filter { position, video in
-            position <= index || now.timeIntervalSince(received[video.id] ?? now) < limit
+            position <= index || isFresh(received: received[video.id] ?? now, now: now)
         }.map(\.element)
     }
 }

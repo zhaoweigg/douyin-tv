@@ -1,5 +1,6 @@
 import AppKit
 import CompanionCore
+import DouyinFeed
 import os
 import WebKit
 
@@ -18,6 +19,7 @@ final class WebGuestSession: NSObject, ObservableObject, GuestSource {
     let webView: WKWebView
     /// Creators' public pages, in a view of their own so browsing one never disturbs the feed.
     let creators = CreatorPages()
+    let commentPages = CommentPages()
     private var shareVideos = Set<String>()
     private var pending: [String] = []
     private var videos: [String: GuestVideo] = [:]
@@ -81,6 +83,7 @@ final class WebGuestSession: NSObject, ObservableObject, GuestSource {
     func reset() async {
         topUp?.cancel()
         topUp = nil
+        commentPages.reset()
         await webView.configuration.websiteDataStore.removeData(
             ofTypes: WKWebsiteDataStore.allWebsiteDataTypes(), modifiedSince: .distantPast)
         pending = []
@@ -149,6 +152,10 @@ final class WebGuestSession: NSObject, ObservableObject, GuestSource {
 
     func creatorVideos(creatorID: String) async throws -> [CreatorListing] {
         try await creators.videos(creatorID: creatorID)
+    }
+
+    func comments(videoID: String, parentID: String?, cursor: Int) async throws -> CommentPage {
+        try await commentPages.load(videoID: videoID, parentID: parentID, cursor: cursor)
     }
 
     func video(id: String) async throws -> GuestVideo {
@@ -302,57 +309,64 @@ final class WebGuestSession: NSObject, ObservableObject, GuestSource {
 
     /// Runs in the page before its own scripts. It copies feed responses the page already
     /// receives to the app and keeps the page's player silent. It sends and signs nothing itself.
-    static let observer = """
-    (() => {
-      if (window.__douyinTVObserver) return;
-      window.__douyinTVObserver = true;
-      const report = (text) => {
-        try { window.webkit.messageHandlers.douyinTVFeed.postMessage(String(text)); } catch (error) {}
-      };
-      const wanted = (address) => {
-        try {
-          const url = new URL(String(address), location.href);
-          return (url.hostname === 'www.douyin.com' || url.hostname === 'www.iesdouyin.com')
-              && url.pathname.includes('/aweme/');
-        } catch (error) { return false; }
-      };
-      const nativeFetch = window.fetch;
-      if (nativeFetch) {
-        window.fetch = function (...args) {
-          const result = nativeFetch.apply(this, args);
-          try {
-            const address = args[0] && args[0].url ? args[0].url : args[0];
-            if (wanted(address)) {
-              result.then((response) => {
-                if (response.status === 200) response.clone().text().then(report).catch(() => {});
-              }).catch(() => {});
-            }
-          } catch (error) {}
-          return result;
-        };
-      }
-      const open = XMLHttpRequest.prototype.open;
-      XMLHttpRequest.prototype.open = function (method, address) {
-        this.__douyinTVAddress = address;
-        return open.apply(this, arguments);
-      };
-      const send = XMLHttpRequest.prototype.send;
-      XMLHttpRequest.prototype.send = function () {
-        if (wanted(this.__douyinTVAddress)) {
-          this.addEventListener('load', () => {
+    static let observer = responseObserver(handler: "douyinTVFeed", comments: false)
+
+    static func responseObserver(handler: String, comments: Bool) -> String {
+        """
+        (() => {
+          if (window.__douyinTVObserver) return;
+          window.__douyinTVObserver = true;
+          const report = (text, url) => {
             try {
-              if (this.status !== 200) return;
-              if (this.responseType === '' || this.responseType === 'text') report(this.responseText);
-              else if (this.responseType === 'json') report(JSON.stringify(this.response));
+              window.webkit.messageHandlers.\(handler).postMessage(\(comments) ?
+                { text: String(text), address: new URL(url, location.href).href } : String(text));
             } catch (error) {}
-          });
-        }
-        return send.apply(this, arguments);
-      };
-      // Only the Apple TV should produce sound.
-      setInterval(() => document.querySelectorAll('video').forEach((video) => { video.muted = true; }), 1000);
-    })();
-    """
+          };
+          const wanted = (address) => {
+            try {
+              const url = new URL(String(address), location.href);
+              return (url.hostname === 'www.douyin.com' || url.hostname === 'www.iesdouyin.com')
+                  && \(comments ? "url.pathname.startsWith('/aweme/v1/web/comment/list')" : "url.pathname.includes('/aweme/')");
+            } catch (error) { return false; }
+          };
+          const nativeFetch = window.fetch;
+          if (nativeFetch) {
+            window.fetch = function (...args) {
+              const result = nativeFetch.apply(this, args);
+              try {
+                const address = args[0] && args[0].url ? args[0].url : args[0];
+                if (wanted(address)) {
+                  result.then((response) => {
+                    if (response.status === 200) response.clone().text().then(text => report(text, address)).catch(() => {});
+                  }).catch(() => {});
+                }
+              } catch (error) {}
+              return result;
+            };
+          }
+          const open = XMLHttpRequest.prototype.open;
+          XMLHttpRequest.prototype.open = function (method, address) {
+            this.__douyinTVAddress = address;
+            return open.apply(this, arguments);
+          };
+          const send = XMLHttpRequest.prototype.send;
+          XMLHttpRequest.prototype.send = function () {
+            if (wanted(this.__douyinTVAddress)) {
+              this.addEventListener('load', () => {
+                try {
+                  if (this.status !== 200) return;
+                  if (this.responseType === '' || this.responseType === 'text') report(this.responseText, this.__douyinTVAddress);
+                  else if (this.responseType === 'json') report(JSON.stringify(this.response), this.__douyinTVAddress);
+                } catch (error) {}
+              });
+            }
+            return send.apply(this, arguments);
+          };
+          // Only the Apple TV should produce sound.
+          setInterval(() => document.querySelectorAll('video').forEach((video) => { video.muted = true; }), 1000);
+        })();
+        """
+    }
 }
 
 extension WebGuestSession: WKScriptMessageHandler {

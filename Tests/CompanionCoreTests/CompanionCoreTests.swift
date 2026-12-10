@@ -1,3 +1,4 @@
+import DouyinFeed
 import Foundation
 import Testing
 @testable import CompanionCore
@@ -138,6 +139,12 @@ private struct FakeGuest: GuestSource {
         return GuestVideo(id: videoID, title: "Title", author: "Creator",
                           mediaURL: URL(string: "https://video.example/play?video_id=abc")!, authorID: creatorIdentifier)
     }
+
+    func comments(videoID requestedID: String, parentID: String?, cursor: Int) async throws -> CommentPage {
+        guard requestedID == videoID, !fails else { throw GuestUnavailable("Comments unavailable") }
+        let comment = VideoComment(id: "123456789\(cursor)", author: "作者", text: parentID ?? "评论", replyCount: 2)
+        return CommentPage(comments: [comment], nextCursor: cursor == 0 ? 5 : nil)
+    }
 }
 
 private let creatorIdentifier = "MS4wLjABAAAA_example-creator_0123456789"
@@ -213,6 +220,45 @@ private func message(_ data: Data) -> String? {
         #expect(status2 == 404)
         let status3 = try await status(base + "/api/feed", method: "POST", headers: ["X-Pairing-Code": "AB123456"])
         #expect(status3 == 405)
+    }
+}
+
+@Test func commentPageKeepsReplyCountsAndRejectsRepeatedCursors() throws {
+    let json = """
+    {"status_code":0,"cursor":5,"has_more":1,"comments":[
+      {"cid":"1234567890","text":"评论","user":{"nickname":"作者"},"reply_comment_total":12},
+      {"cid":"1234567890","text":"重复"}
+    ]}
+    """
+    let page = try #require(GuestCommentParser.page(jsonText: json, cursor: 0))
+    #expect(page.comments == [VideoComment(id: "1234567890", author: "作者", text: "评论", replyCount: 12)])
+    #expect(page.nextCursor == 5)
+    #expect(GuestCommentParser.page(jsonText: json, cursor: 5) == nil)
+    #expect(GuestCommentParser.page(jsonText: #"{"status_code":1,"has_more":0}"#, cursor: 0) == nil)
+    #expect(GuestCommentParser.page(jsonText: #"{"status_code":0,"has_more":0,"comments":null}"#, cursor: 5)
+        == CommentPage(comments: [], nextCursor: nil))
+}
+
+@Test func commentAndReplyRoutesRequirePairingAndUseTheirOwnCursor() async throws {
+    try await withBridge { base, _ in
+        let root = base + "/api/comments/\(videoID)"
+        let parent = "9876543210"
+        let headers = ["X-Pairing-Code": "AB123456"]
+        #expect(try await status(root) == 401)
+        #expect(try await status(root + "?cursor=-1", headers: headers) == 400)
+        #expect(try await status(root + "/invalid/replies", headers: headers) == 400)
+        #expect(try await status(root, method: "HEAD", headers: headers) == 405)
+
+        let (list, firstResponse) = try await get(root, headers: headers)
+        #expect(firstResponse.statusCode == 200)
+        #expect(try JSONDecoder().decode(CommentPage.self, from: list).nextCursor == 5)
+
+        let (replies, replyResponse) = try await get(root + "/\(parent)/replies?cursor=5", headers: headers)
+        #expect(replyResponse.statusCode == 200)
+        let page = try JSONDecoder().decode(CommentPage.self, from: replies)
+        #expect(page.nextCursor == nil)
+        #expect(page.comments.first?.text == parent)
+        #expect(page.comments.first?.id == "1234567895")
     }
 }
 

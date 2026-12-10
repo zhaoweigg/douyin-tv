@@ -1,8 +1,9 @@
+import DouyinFeed
 import Foundation
 import os
 
 /// The HTTP contract the TV app speaks: `/health`, `/api/feed`, `/api/media/<id>`,
-/// `/api/creator/<creator id>` and `/api/video/<id>`.
+/// `/api/creator/<creator id>`, `/api/video/<id>`, and `/api/comments/<id>`.
 public final class BridgeServer: Sendable {
     public let publicURL: String
     private let guest: any GuestSource
@@ -74,8 +75,32 @@ public final class BridgeServer: Sendable {
                 let video = try await self.guest.video(id: String(path.dropFirst("/api/video/".count)))
                 return ["video": video.publicEntry(base: self.publicURL, code: self.code)]
             }
+        } else if path.hasPrefix("/api/comments/") {
+            await comments(request, exchange, head: head)
         } else {
             await exchange.respond(status: 404, message: "Not found.", headOnly: head)
+        }
+    }
+
+    private func comments(_ request: HTTPRequest, _ exchange: HTTPExchange, head: Bool) async {
+        let parts = request.path.dropFirst("/api/comments/".count).components(separatedBy: "/")
+        let cursor = Int(request.query("cursor") ?? "0")
+        guard let videoID = parts.first, VideoComment.isIdentifier(videoID), let cursor, cursor >= 0,
+              parts.count == 1 || (parts.count == 3 && VideoComment.isIdentifier(parts[1]) && parts[2] == "replies") else {
+            await exchange.respond(status: 400, message: "Invalid comment request.", headOnly: head)
+            return
+        }
+        if head {
+            await exchange.respond(status: 405, message: "Use GET to load comments.", headOnly: true)
+            return
+        }
+        do {
+            let page = try await guest.comments(videoID: videoID, parentID: parts.count == 3 ? parts[1] : nil, cursor: cursor)
+            await exchange.respond(status: 200, json: try JSONEncoder().encode(page))
+        } catch let error as GuestUnavailable {
+            await exchange.respond(status: 503, message: error.message)
+        } catch {
+            await exchange.respond(status: 503, message: "The guest browser could not load comments. Try again.")
         }
     }
 
