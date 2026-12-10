@@ -10,7 +10,7 @@ let package = Package(
     ],
     targets: [
         .target(name: "DouyinFeed", path: "DouyinTV/Core"),
-        .target(name: "CompanionCore", path: "Companion/Core"),
+        .target(name: "CompanionCore", dependencies: ["DouyinFeed"], path: "Companion/Core"),
         .testTarget(name: "DouyinFeedTests", dependencies: ["DouyinFeed"], path: "Tests/DouyinFeedTests"),
         .testTarget(name: "CompanionCoreTests", dependencies: ["CompanionCore"], path: "Tests/CompanionCoreTests"),
     ]

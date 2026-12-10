@@ -1,3 +1,4 @@
+import DouyinFeed
 import Foundation
 
 /// One anonymous recommendation, as observed in the data Douyin's guest page loads.
@@ -76,6 +77,8 @@ public protocol GuestSource: Sendable {
     func creatorVideos(creatorID: String) async throws -> [CreatorListing]
     /// One video from a creator's page, with the address its public page plays.
     func video(id: String) async throws -> GuestVideo
+    /// Comments or replies the video page shows to a guest.
+    func comments(videoID: String, parentID: String?, cursor: Int) async throws -> CommentPage
 }
 
 public enum GuestFeedParser {

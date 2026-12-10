@@ -15,6 +15,7 @@
 		6B898BBA2266DEA5FDA3EF1D /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = EB60E06BC916D02FB1FBA0EE /* Assets.xcassets */; };
 		6FC6826B953A219314D565EB /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = 76FE1AC849BF41EEFA015133 /* Assets.xcassets */; };
 		70080D406DFE64383D841092 /* FeedModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = D7A56FF77FCC486C17024E67 /* FeedModel.swift */; };
+		7C33D4231F0B6ACC4592ACAA /* CommentPages.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4478D6B897A5D68303841B5C /* CommentPages.swift */; };
 		804FE67FB471A8E86A41DBA7 /* BridgeSettingsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8D52F0D3E77FADC1FC2216B5 /* BridgeSettingsView.swift */; };
 		9A10EF96FF3F5CF41BEAB95D /* PageWindow.swift in Sources */ = {isa = PBXBuildFile; fileRef = E2FF150764C41EE4C1C734C0 /* PageWindow.swift */; };
 		9B35738CC36EE69E62E1DDBC /* FeedView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6E4B19AEF5A95C21E4B0D94A /* FeedView.swift */; };
@@ -22,26 +23,29 @@
 		C0CDC2321D1FAD28DFBE3C99 /* WebGuestSession.swift in Sources */ = {isa = PBXBuildFile; fileRef = 11F0E076E75F8D15269C917A /* WebGuestSession.swift */; };
 		D1AA1E95FFE7DD26C835EFEC /* CreatorPages.swift in Sources */ = {isa = PBXBuildFile; fileRef = F9270D70EC5663B764C6ABF1 /* CreatorPages.swift */; };
 		D9AE160E8DEF234D853E3D47 /* DouyinFeed in Frameworks */ = {isa = PBXBuildFile; productRef = FE87985D8F8C9E3C8A233F11 /* DouyinFeed */; };
+		EF05F867F0EFC0431C57716E /* CommentsPanel.swift in Sources */ = {isa = PBXBuildFile; fileRef = A9008B9F0354570351D169D6 /* CommentsPanel.swift */; };
 		F0DFE20A8D7D763AA9E8267E /* FollowingView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 532630CDB601C30AEBCE98D0 /* FollowingView.swift */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXFileReference section */
 		11F0E076E75F8D15269C917A /* WebGuestSession.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WebGuestSession.swift; sourceTree = "<group>"; };
+		4478D6B897A5D68303841B5C /* CommentPages.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CommentPages.swift; sourceTree = "<group>"; };
 		532630CDB601C30AEBCE98D0 /* FollowingView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FollowingView.swift; sourceTree = "<group>"; };
 		56EEA65EF0B059C9E75A1B41 /* PlayerSurface.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PlayerSurface.swift; sourceTree = "<group>"; };
 		663EFADD727D80BFED1549EA /* DouyinTVCompanion.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = DouyinTVCompanion.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		6E4B19AEF5A95C21E4B0D94A /* FeedView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FeedView.swift; sourceTree = "<group>"; };
 		6E50EF082936468B3D7892F8 /* DouyinTV.app */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = wrapper.application; path = DouyinTV.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		76FE1AC849BF41EEFA015133 /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
-		77E73852C7FFFC536CB38506 /* hello-6c56e6 */ = {isa = PBXFileReference; lastKnownFileType = folder; name = "hello-6c56e6"; path = .; sourceTree = SOURCE_ROOT; };
 		88F49849E70D2F8648DBEADE /* CompanionModel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CompanionModel.swift; sourceTree = "<group>"; };
 		8D52F0D3E77FADC1FC2216B5 /* BridgeSettingsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BridgeSettingsView.swift; sourceTree = "<group>"; };
+		A9008B9F0354570351D169D6 /* CommentsPanel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CommentsPanel.swift; sourceTree = "<group>"; };
 		BFDDEDCA218B1A14B3C0C6AC /* CompanionApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CompanionApp.swift; sourceTree = "<group>"; };
 		D0A7D674C09D377CF8CB1C9D /* CreatorView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CreatorView.swift; sourceTree = "<group>"; };
 		D7A56FF77FCC486C17024E67 /* FeedModel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FeedModel.swift; sourceTree = "<group>"; };
 		E13019340BE5043135A267A3 /* DouyinTVApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DouyinTVApp.swift; sourceTree = "<group>"; };
 		E2FF150764C41EE4C1C734C0 /* PageWindow.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PageWindow.swift; sourceTree = "<group>"; };
 		EB60E06BC916D02FB1FBA0EE /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
+		F1E230A95A9D98BEBFF92C33 /* douyin-tv */ = {isa = PBXFileReference; lastKnownFileType = folder; name = "douyin-tv"; path = .; sourceTree = SOURCE_ROOT; };
 		F9270D70EC5663B764C6ABF1 /* CreatorPages.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CreatorPages.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
@@ -68,7 +72,7 @@
 		04C3B8F7FC8C548DD368A60C /* Packages */ = {
 			isa = PBXGroup;
 			children = (
-				77E73852C7FFFC536CB38506 /* hello-6c56e6 */,
+				F1E230A95A9D98BEBFF92C33 /* douyin-tv */,
 			);
 			name = Packages;
 			sourceTree = "<group>";
@@ -78,6 +82,7 @@
 			children = (
 				EB60E06BC916D02FB1FBA0EE /* Assets.xcassets */,
 				8D52F0D3E77FADC1FC2216B5 /* BridgeSettingsView.swift */,
+				A9008B9F0354570351D169D6 /* CommentsPanel.swift */,
 				D0A7D674C09D377CF8CB1C9D /* CreatorView.swift */,
 				E13019340BE5043135A267A3 /* DouyinTVApp.swift */,
 				D7A56FF77FCC486C17024E67 /* FeedModel.swift */,
@@ -92,6 +97,7 @@
 			isa = PBXGroup;
 			children = (
 				76FE1AC849BF41EEFA015133 /* Assets.xcassets */,
+				4478D6B897A5D68303841B5C /* CommentPages.swift */,
 				BFDDEDCA218B1A14B3C0C6AC /* CompanionApp.swift */,
 				88F49849E70D2F8648DBEADE /* CompanionModel.swift */,
 				F9270D70EC5663B764C6ABF1 /* CreatorPages.swift */,
@@ -230,6 +236,7 @@
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				7C33D4231F0B6ACC4592ACAA /* CommentPages.swift in Sources */,
 				116D6E96D336279B499E798A /* CompanionApp.swift in Sources */,
 				46A124A7A629A4F0E8A58B6C /* CompanionModel.swift in Sources */,
 				D1AA1E95FFE7DD26C835EFEC /* CreatorPages.swift in Sources */,
@@ -243,6 +250,7 @@
 			buildActionMask = 2147483647;
 			files = (
 				804FE67FB471A8E86A41DBA7 /* BridgeSettingsView.swift in Sources */,
+				EF05F867F0EFC0431C57716E /* CommentsPanel.swift in Sources */,
 				A81CA54EEC16D5B8D74BAE57 /* CreatorView.swift in Sources */,
 				5FDB8A575B88F5318ECB10DB /* DouyinTVApp.swift in Sources */,
 				70080D406DFE64383D841092 /* FeedModel.swift in Sources */,

@@ -100,6 +100,10 @@ Remote controls:
 - Use the Siri Remote Play/Pause button at any time.
 - In full screen, Up selects the previous video; Down selects the next.
 - Select toggles playback in full screen; Menu/Back returns to the controls.
+- Choose **Comments** during normal viewing or hold Select in full screen.
+  Select a comment to read its full text or open its replies. Use **More**
+  to load another page and Menu/Back to return to playback.
+- The Mac companion loads the comments and replies that Douyin shows to guests.
 
 ## Development checks
 

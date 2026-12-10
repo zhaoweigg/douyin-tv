@@ -23,8 +23,11 @@ struct FeedView: View {
     @State private var showFollowing = UserDefaults.standard.bool(forKey: "startFollowing")
     // Launching with `-startFullScreen YES` opens straight into full screen, for checks in the simulator.
     @State private var fullScreen = UserDefaults.standard.bool(forKey: "startFullScreen")
+    @State private var commentsShown = false
+    @State private var restorePlaybackFocus = false
+    @State private var attemptedAutomaticRefresh = false
     @FocusState private var focused: Control?
-    private enum Control: Hashable { case previous, play, next, settings, fullscreen }
+    private enum Control: Hashable { case previous, play, next, settings, fullscreen, comments }
 
     var body: some View {
         ZStack {
@@ -38,8 +41,11 @@ struct FeedView: View {
                             Text(feed.current?.author ?? "Guest recommendations")
                                 .font(.system(size: 22, weight: .semibold)).foregroundStyle(TVTheme.accent)
                             Spacer()
-                            Text("← → Skip     ↑ Previous     ↓ Next     Menu: back")
+                            Text(feed.current != nil && !feed.isDemo
+                                 ? "← → Skip     ↑ Previous     ↓ Next     Hold Select: comments     Menu: back"
+                                 : "← → Skip     ↑ Previous     ↓ Next     Menu: back")
                                 .font(.system(size: 20)).foregroundStyle(.white.opacity(0.8))
+                                .opacity(commentsShown ? 0 : 1)
                         }
                         if let title = feed.current?.title, !title.isEmpty {
                             Text(title).font(.system(size: 26, weight: .medium)).lineLimit(2)
@@ -51,31 +57,56 @@ struct FeedView: View {
                     .padding(.horizontal, 36).padding(.top, 20).padding(.bottom, 30)
                     .background(.black.opacity(0.4))
                 }.allowsHitTesting(false)
-                Color.clear.focusable().focused($focused, equals: .fullscreen)
-                    .onTapGesture { playback.toggle() }
-                    .onMoveCommand { direction in
-                        switch direction {
-                        case .up: feed.previous()
-                        case .down: Task { await advance() }
-                        case .left: playback.skip(forward: false)
-                        case .right: playback.skip(forward: true)
-                        @unknown default: break
+                if !commentsShown {
+                    Color.clear.focusable().focused($focused, equals: .fullscreen)
+                        .accessibilityLabel("Full-screen player")
+                        .gesture(LongPressGesture(minimumDuration: 0.55).exclusively(before: TapGesture())
+                            .onEnded { gesture in
+                                switch gesture {
+                                case .first: showComments()
+                                case .second: togglePlayback()
+                                }
+                            })
+                        .onMoveCommand { direction in
+                            switch direction {
+                            case .up: feed.previous()
+                            case .down: Task { await advance() }
+                            case .left: playback.skip(forward: false)
+                            case .right: playback.skip(forward: true)
+                            @unknown default: break
+                            }
                         }
-                    }
-                    .onExitCommand { fullScreen = false; focused = .play }
+                        .onExitCommand { fullScreen = false; focused = .play }
+                }
             } else {
-                mainLayout
+                mainLayout.disabled(commentsShown).accessibilityHidden(commentsShown)
             }
-            if feed.isLoading || playback.isBuffering {
+            if feed.isLoading || (playback.isBuffering && playback.error == nil) {
                 ProgressView(feed.isLoading ? "Loading guest recommendations…" : "Buffering…")
                     .padding(28).background(.ultraThinMaterial, in: RoundedRectangle(cornerRadius: 20))
                     .allowsHitTesting(false)
             }
+            if commentsShown, let video = feed.current {
+                GeometryReader { geometry in
+                    CommentsPanel { parentID, cursor in
+                        try await feed.comments(videoID: video.id, parentID: parentID, cursor: cursor)
+                    } close: {
+                        closeComments()
+                    }
+                    .id(video.id)
+                    .frame(width: geometry.size.width * 0.41,
+                           height: max(0, geometry.size.height - (fullScreen ? 134 : 118)))
+                    .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topTrailing)
+                    .padding(.trailing, fullScreen ? 24 : 62)
+                    .padding(.top, fullScreen ? 12 : 38)
+                }
+            }
         }
-        .onPlayPauseCommand { playback.toggle() }
+        .onPlayPauseCommand(perform: togglePlayback)
         .sheet(isPresented: $showSettings) {
             BridgeSettingsView(address: $address, code: $code, autoplayNext: $autoplayNext) {
                 showSettings = false
+                attemptedAutomaticRefresh = false
                 Task { await feed.connect(address: address, code: code) }
             }
         }
@@ -93,18 +124,41 @@ struct FeedView: View {
                 creatorShown = FeedModel.Creator(id: id, name: video.author)
             }
         }
-        .onChange(of: feed.current?.id) { _, _ in playback.load(feed.current) }
+        .task(id: commentsShown) {
+            guard !commentsShown, restorePlaybackFocus else { return }
+            await Task.yield()
+            guard !Task.isCancelled else { return }
+            focused = fullScreen ? .fullscreen : .comments
+            restorePlaybackFocus = false
+        }
+        .task(id: isUncovered) {
+            guard isUncovered else { return }
+            await recoverPlaybackAutomatically()
+            while !Task.isCancelled {
+                if playback.error == nil { await feed.refreshUpcoming() }
+                do { try await Task.sleep(for: .seconds(60)) } catch { return }
+            }
+        }
+        .onChange(of: feed.current?.id) { _, _ in
+            if commentsShown { closeComments() }
+            playback.load(feed.current)
+        }
         .onChange(of: scenePhase) { _, _ in playback.setActive(isUncovered) }
         .onChange(of: showSettings) { _, _ in playback.setActive(isUncovered) }
         .onChange(of: creatorShown) { _, _ in playback.setActive(isUncovered) }
         .onChange(of: showFollowing) { _, _ in playback.setActive(isUncovered) }
+        .onChange(of: playback.error) { _, error in
+            if error != nil { Task { await recoverPlaybackAutomatically() } }
+        }
+        .onChange(of: playback.hasPlayedThisVideo) { _, played in
+            if played { attemptedAutomaticRefresh = false }
+        }
         .onReceive(NotificationCenter.default.publisher(for: .AVPlayerItemDidPlayToEndTime)) { note in
             guard let item = note.object as? AVPlayerItem, item === playback.player.currentItem else { return }
             if autoplayNext { Task { await advance() } }
         }
         .onReceive(NotificationCenter.default.publisher(for: .AVPlayerItemFailedToPlayToEndTime)) { note in
-            guard let item = note.object as? AVPlayerItem, item === playback.player.currentItem else { return }
-            feed.message = "Playback was interrupted. Try again or skip to the next video."
+            if let item = note.object as? AVPlayerItem { playback.interrupted(item) }
         }
     }
 
@@ -121,6 +175,7 @@ struct FeedView: View {
                     Spacer()
                     Label(feed.isDemo ? "Playback sample" : "Guest recommendations", systemImage: "person.crop.circle")
                         .font(.system(size: 23)).foregroundStyle(TVTheme.secondary)
+                        .opacity(commentsShown ? 0 : 1)
                 }
                 HStack(spacing: 42) {
                     VStack(alignment: .leading, spacing: 24) {
@@ -147,12 +202,15 @@ struct FeedView: View {
                             Button("Try playback sample", systemImage: "play.rectangle") { feed.useDemo() }
                                 .font(.system(size: 22))
                         }
-                        if let message = playback.error ?? feed.message {
+                        if let message = feed.message ?? playback.error {
                             Text(message).font(.system(size: 21)).foregroundStyle(.orange).lineLimit(4)
-                            Button("Try again", systemImage: "arrow.clockwise") {
-                                if playback.error != nil { playback.retry() }
+                            Button(playback.error != nil && feed.canRefreshRecommendations ? "Load fresh videos" : "Try again",
+                                   systemImage: "arrow.clockwise") {
+                                if playback.error != nil { togglePlayback() }
                                 else { Task { await advance() } }
-                            }.font(.system(size: 22))
+                            }
+                            .font(.system(size: 22))
+                            .disabled(feed.isLoading)
                         }
                         Spacer(minLength: 12)
                         HStack(spacing: 20) {
@@ -178,10 +236,17 @@ struct FeedView: View {
                     }
                     .overlay(alignment: .bottomTrailing) {
                         if feed.current != nil {
-                            Button("Full screen", systemImage: "arrow.up.left.and.arrow.down.right") {
-                                fullScreen = true
-                                focused = .fullscreen
+                            HStack(spacing: 18) {
+                                if !feed.isDemo {
+                                    Button("Comments", systemImage: "text.bubble", action: showComments)
+                                        .focused($focused, equals: .comments)
+                                }
+                                Button("Full screen", systemImage: "arrow.up.left.and.arrow.down.right") {
+                                    fullScreen = true
+                                    focused = .fullscreen
+                                }
                             }.font(.system(size: 21)).padding(20)
+                                .opacity(commentsShown ? 0 : 1)
                         }
                     }
                     if feed.current != nil { PlaybackProgressBar(clock: playback.clock) }
@@ -196,7 +261,7 @@ struct FeedView: View {
             Button { feed.previous() } label: { Image(systemName: "backward.end.fill") }
                 .accessibilityLabel("Previous video").disabled(!feed.canGoBack || feed.isLoading)
                 .focused($focused, equals: .previous)
-            Button { playback.toggle() } label: { Image(systemName: playback.isPlaying ? "pause.fill" : "play.fill") }
+            Button(action: togglePlayback) { Image(systemName: playback.isPlaying ? "pause.fill" : "play.fill") }
                 .accessibilityLabel(playback.isPlaying ? "Pause" : "Play")
                 .focused($focused, equals: .play)
             Button { Task { await advance() } } label: { Image(systemName: "forward.end.fill") }
@@ -225,8 +290,38 @@ struct FeedView: View {
     }
 
     private func advance() async {
+        guard !feed.isLoading else { return }
+        attemptedAutomaticRefresh = false
         if feed.isDemo { await playback.player.seek(to: .zero); playback.setActive(true) }
         else { await feed.next() }
+    }
+
+    private func togglePlayback() {
+        if playback.error == nil {
+            playback.toggle()
+        } else if feed.canRefreshRecommendations, let id = feed.current?.id {
+            Task { await feed.replaceFailedRecommendations(videoID: id) }
+        } else {
+            playback.retry()
+        }
+    }
+
+    private func recoverPlaybackAutomatically() async {
+        guard isUncovered, playback.wantsPlayback, playback.error != nil,
+              feed.canRefreshRecommendations, !feed.isLoading,
+              !attemptedAutomaticRefresh, let id = feed.current?.id else { return }
+        attemptedAutomaticRefresh = true
+        await feed.replaceFailedRecommendations(videoID: id)
+    }
+
+    private func showComments() {
+        guard feed.current != nil, !feed.isDemo else { return }
+        commentsShown = true
+    }
+
+    private func closeComments() {
+        restorePlaybackFocus = true
+        commentsShown = false
     }
 }
 

@@ -29,8 +29,9 @@ final class PageWindow: NSObject {
         let page = model.session.webView
         // The creator pages sit behind the feed page and come forward only for a verification check.
         let creatorPage = model.session.creators.webView
+        let commentPage = model.session.commentPages.webView
         let content = NSView()
-        for view in [header, rule, creatorPage, page] as [NSView] {
+        for view in [header, rule, commentPage, creatorPage, page] as [NSView] {
             view.translatesAutoresizingMaskIntoConstraints = false
             content.addSubview(view)
         }
@@ -49,6 +50,10 @@ final class PageWindow: NSObject {
             creatorPage.leadingAnchor.constraint(equalTo: page.leadingAnchor),
             creatorPage.trailingAnchor.constraint(equalTo: page.trailingAnchor),
             creatorPage.bottomAnchor.constraint(equalTo: page.bottomAnchor),
+            commentPage.topAnchor.constraint(equalTo: page.topAnchor),
+            commentPage.leadingAnchor.constraint(equalTo: page.leadingAnchor),
+            commentPage.trailingAnchor.constraint(equalTo: page.trailingAnchor),
+            commentPage.bottomAnchor.constraint(equalTo: page.bottomAnchor),
         ])
         window.contentView = content
         window.layoutIfNeeded()
